@@ -193,6 +193,59 @@ export function setLine(words: Words, round: Round): Round | null {
   return { ...after, active: open < 0 ? round.active : open };
 }
 
+/* ---------- Keeping a page that is not finished ---------- */
+
+/* id is the fixed page, or null on a shuffled one, which needs its topics and letters to come back. */
+export interface Draft {
+  id: string | null;
+  topics: readonly Topic[];
+  letters: string;
+  lines: readonly { text: string; set: boolean }[];
+  active: number;
+}
+
+export const toDraft = (id: string | null, { page, lines, active }: Round): Draft => ({
+  id,
+  topics: page.topics,
+  letters: Object.entries(page.stock)
+    .map(([letter, n]) => letter.repeat(n))
+    .join(''),
+  lines: lines.map(({ text, set }) => ({ text, set })),
+  active,
+});
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+
+/* The page of a shuffled draft, or null if the saved data is broken */
+export function draftPage(words: Words, saved: unknown): Page | null {
+  if (!isObject(saved) || !Array.isArray(saved.topics) || typeof saved.letters !== 'string')
+    return null;
+  const isTopic = (x: unknown): x is Topic =>
+    typeof x === 'string' && Object.hasOwn(words.topics, x);
+  const topics = (saved.topics as unknown[]).filter(isTopic);
+  if (!topics.length || new Set(topics).size !== saved.topics.length) return null;
+  if (!Array.from(saved.letters).every((letter) => words.letters.includes(letter))) return null;
+  return { topics, stock: count([saved.letters]) };
+}
+
+/* The page as it was left, or null if the saved data is broken or does not belong to it. A word that is no
+   longer in the list stays, but its line is open again. */
+export function resume(words: Words, page: Page, saved: unknown): Round | null {
+  if (!isObject(saved) || !Array.isArray(saved.lines)) return null;
+  const old = saved.lines as unknown[];
+  if (old.length !== page.topics.length) return null;
+  const lines: Line[] = [];
+  for (const [i, topic] of page.topics.entries()) {
+    const line = old[i];
+    if (!isObject(line) || typeof line.text !== 'string') return null;
+    const { text } = line;
+    lines.push({ topic, text, set: line.set === true && words.topics[topic].includes(text) });
+  }
+  if (!fits(lines.map((line) => line.text).join(''), page.stock)) return null;
+  const round = select({ page, lines, active: 0 }, Number(saved.active));
+  return isSolved(round) ? null : round;
+}
+
 /* Solutions with the lines that are set. Letters in open lines count as free. */
 export function solutions(words: Words, { page, lines }: Round, limit: number): Solution[] {
   const used = lines.map((line) => (line.set ? line.text : '')).join('');

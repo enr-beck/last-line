@@ -113,6 +113,32 @@ for (const words of Object.values(WORDS))
   assert.equal(rules.solutions(words, set(rules.select(dead, 1), 'EINS')!, 99).length, 0);
 }
 
+/* ---------- Keeping a page that is not finished ---------- */
+{
+  const words = WORDS.de;
+  const topics: Topic[] = ['planet', 'number'];
+  const page = { topics, stock: rules.count(['ERDE', 'ELF', 'S']) };
+  const type = (round: rules.Round, text: string) => Array.from(text).reduce(rules.add, round);
+  const round = type(rules.setLine(words, type(rules.begin(page), 'ERDE'))!, 'EL');
+  const saved = JSON.parse(JSON.stringify(rules.toDraft(null, round))) as rules.Draft;
+  assert.deepEqual(rules.draftPage(words, saved), page);
+  assert.deepEqual(rules.resume(words, page, saved), round);
+
+  const [first, second] = saved.lines as [rules.Line, rules.Line];
+  const lines = (...all: unknown[]) => rules.resume(words, page, { ...saved, lines: all });
+  assert.equal(lines({ text: 'ERD', set: true }, second)!.lines[0]!.set, false, 'ERD is no planet');
+  assert.equal(lines(first), null, 'a line is missing');
+  assert.equal(lines(first, { text: 'ELFE', set: false }), null, 'too many letters');
+  assert.equal(lines(first, { text: 'ELF', set: true }), null, 'a finished page is not a draft');
+  assert.equal(lines(first, null), null);
+  assert.equal(rules.resume(words, page, { ...saved, active: 7 })!.active, 0);
+  for (const broken of [null, 1, 'x', [], {}, { ...saved, topics: ['x', 'number'] }])
+    assert.equal(rules.draftPage(words, broken), null);
+  assert.equal(rules.draftPage(words, { ...saved, topics: ['number', 'number'] }), null);
+  assert.equal(rules.draftPage(words, { ...saved, letters: 'a1' }), null);
+  assert.equal(rules.resume(words, page, null), null);
+}
+
 /* ---------- Languages ---------- */
 {
   assert.equal(preferredLanguage(['fr-FR', 'de-AT', 'en']), 'de');

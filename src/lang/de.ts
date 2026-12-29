@@ -7,9 +7,12 @@ const de = {
     intro:
       'Finde zu jedem Thema ein Wort. Der Setzkasten muss für alle Zeilen reichen, also geh sparsam mit den Buchstaben um.',
     play: 'Spielen',
+    resume: 'Weiterspielen',
+    resumeShuffled: 'Gemischte Seite, angefangen',
     language: 'Sprache',
     progress: (n: number, all: number) => `${n} von ${all} Seiten gesetzt`,
-    page: (n: number, solved: boolean) => (solved ? `Seite ${n}, gesetzt` : `Seite ${n}`),
+    page: (n: number, state: 'new' | 'begun' | 'solved') =>
+      `Seite ${n}${{ new: '', begun: ', angefangen', solved: ', gesetzt' }[state]}`,
     shuffle: 'Neu mischen',
     version: (v: string) => `Version ${v}`,
   },
@@ -18,6 +21,7 @@ const de = {
     page: (n: number) => `Seite ${n}`,
     shuffled: 'Gemischte Seite',
     lines: (n: number) => `${n} Zeilen, ein Setzkasten.`,
+    resumed: 'Weiter, wo du aufgehört hast. Mit „Seite neu“ fängst du von vorn an.',
     typeCase: 'Setzkasten',
     letter: (letter: string, n: number) => `${letter}, noch ${n}`,
     isSet: 'gesetzt',

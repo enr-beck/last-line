@@ -2,6 +2,13 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.2] - 2026-12-29 23:18 UTC - Nothing is lost
+
+### Added
+
+- Pages that you have not finished keep their lines, even after you leave or reload. “Continue” takes you back to the last one. ([#3](https://github.com/enr-beck/last-line/pull/3))
+- The start screen marks the pages you have begun, also a shuffled one. ([#3](https://github.com/enr-beck/last-line/pull/3))
+
 ## [0.1.1] - 2026-12-29 22:02 UTC - The type case is open
 
 ### Added

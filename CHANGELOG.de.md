@@ -2,6 +2,13 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.2] - 2026-12-29 23:18 UTC - Nichts geht verloren
+
+### Neu
+
+- Angefangene Seiten behalten ihre Zeilen, auch wenn du sie verlässt oder neu lädst. „Weiterspielen“ bringt dich zur letzten zurück.
+- Der Startbildschirm kennzeichnet angefangene Seiten, auch eine gemischte.
+
 ## [0.1.1] - 2026-12-29 22:02 UTC - Der Setzkasten ist offen
 
 ### Neu
