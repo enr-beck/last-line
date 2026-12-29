@@ -111,16 +111,17 @@ test('lines are written, deleted, set and opened again', async ({ page }) => {
 
 test('says why a letter does not work, also for umlauts and ß', async ({ page }) => {
   await page.goto('./');
-  await page.locator('#play').click();
+  /* Has exactly one Ä */
+  await page.locator('#sheets button').nth(3).click();
   const press = (key: string) =>
     page.evaluate((k) => dispatchEvent(new KeyboardEvent('keydown', { key: k })), key);
   await press('ß');
   await expect(message(page)).toHaveText(de.game.missing('ẞ'));
-  await press('ö');
-  await expect(word(page, 0)).toHaveText('Ö');
-  await press('ö');
-  await expect(message(page)).toHaveText(de.game.used('Ö'));
-  await expect(compartment(page, 'Ö')).toHaveAttribute('aria-disabled', 'true');
+  await press('ä');
+  await expect(word(page, 0)).toHaveText('Ä');
+  await press('ä');
+  await expect(message(page)).toHaveText(de.game.used('Ä'));
+  await expect(compartment(page, 'Ä')).toHaveAttribute('aria-disabled', 'true');
   /* An empty compartment also answers when it is tapped. Playwright takes it for disabled. */
   await compartment(page, 'X').click({ force: true });
   await expect(message(page)).toHaveText(de.game.missing('X'));
@@ -279,7 +280,7 @@ for (const way of ['share', 'copy'] as const)
     await page.locator('#play').click();
     const report = page.locator('#report');
     await expect(report).toBeHidden();
-    await type(page, 'ZA');
+    await type(page, 'BA');
     await page.keyboard.press('Enter');
     await expect(report).toBeVisible();
     await expectToFit(page);
@@ -288,10 +289,10 @@ for (const way of ['share', 'copy'] as const)
     const topic = de.topics[PAGES.de[0]!.topics[0]!];
     await expect(page.locator('body')).toHaveAttribute(
       'data-sent',
-      de.game.reportText('ZA', topic),
+      de.game.reportText('BA', topic),
     );
     await expect(message(page)).toHaveText(
-      way === 'share' ? de.game.unknown('ZA', topic) : de.game.reportCopied,
+      way === 'share' ? de.game.unknown('BA', topic) : de.game.reportCopied,
     );
     await page.keyboard.press('Backspace');
     await expect(report).toBeHidden();

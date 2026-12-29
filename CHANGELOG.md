@@ -2,6 +2,16 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.4] - 2026-12-29 23:39 UTC - More room at the start
+
+### Added
+
+- The game knows many more words for furniture, fruit, vegetables, trees and tools. ([#5](https://github.com/enr-beck/last-line/pull/5))
+
+### Changed
+
+- Pages 1 to 3 are new and leave you more spare letters, so more of your ideas work out. You can set them again. ([#5](https://github.com/enr-beck/last-line/pull/5))
+
 ## [0.1.3] - 2026-12-29 23:20 UTC - A word is missing?
 
 ### Added
