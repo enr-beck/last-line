@@ -4,9 +4,7 @@
 
 A word game in a printing workshop. Find a word for every topic, but all lines are set from the same type case, and it only has a few of each letter. Whoever wastes the E early cannot finish the last line. The German title is *Letzte Zeile*.
 
-**Status:** `src/` still contains the example game of the template. The game itself exists as a playable prototype, see [planning/prototype](planning/prototype/README.md).
-
-It is available in English and German and starts in the preferred language of your browser. It can be installed as an app and then also runs without a network.
+It is available in English and German, each with its own words and pages, and starts in the preferred language of your browser. It can be installed as an app and then also runs without a network.
 
 ## Development
 
@@ -22,10 +20,11 @@ npm run dev
 | `npm run build` | Builds the game into `dist` |
 | `npm run lint` | Checks the code with ESLint |
 | `npm run typecheck` | Checks the types, also of the tests and of the service worker |
-| `npm test` | Checks rules and texts, both changelogs, and names that have to match in several files |
+| `npm test` | Checks rules, words, texts and both changelogs, solves all fixed pages, and compares names that have to match in several files |
 | `npm run test:browser` | Builds the game and plays it in a browser, on desktop and phone size (once before: `npx playwright install chromium`) |
 | `npm run test:deploy` | Checks publishing on the server, also with Caddy if `CADDY` is the path to it. Needs Linux |
 | `npm run icons` | Draws the app icons again from `scripts/icon.svg` |
+| `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language |
 | `npm run format` | Formats the code |
 
 Every push is checked. On `main`, the checked build is then published, see [Publishing](#publishing). The conventions for branches, names and the changelog are in [CLAUDE.md](CLAUDE.md).
@@ -33,8 +32,11 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | File | Content |
 |---|---|
 | `src/index.html`, `src/style.css` | The page and all colours, for light and dark |
-| `src/main.ts` | Start screen and entry point |
-| `src/rules.ts`, `src/game.ts` | The rules, and the game on the page |
+| `src/main.ts` | Start screen with the list of pages, and entry point |
+| `src/rules.ts` | The rules, the solver and the generator for new pages |
+| `src/words/` | The words for each topic, one file per language |
+| `src/pages.ts`, `scripts/pages.ts` | The fixed pages, and the search for them |
+| `src/game.ts` | The game on the page with all input |
 | `src/lang/`, `src/i18n.ts` | All texts, one file per language, and the choice of language |
 | `src/store.ts` | What the browser remembers |
 | `src/changelog.ts`, `src/whats-new.ts` | Reads the changelog, and shows it under “What’s new?” |
@@ -45,7 +47,9 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | `planning/` | Goal and phases, backlog, known problems of the environment |
 | `planning/prototype/` | The first playable version, a single page in German, and the check of its levels |
 
-**Adding a language:** copy `src/lang/en.ts`, translate it, add a manifest in `public`, and add the language in `src/lang/index.ts`. The type check and `npm test` report anything missing. “What’s new?” then shows the English changelog.
+**Adding words:** add them to their topic in `src/words/`, in capital letters without spaces and hyphens. More words make a page easier or more difficult. If `npm test` then reports that the fixed pages no longer get more difficult one by one, take another page from `npm run pages`, with a new `id`.
+
+**Adding a language:** copy `src/lang/en.ts`, translate it, add a manifest in `public`, and add the language in `src/lang/index.ts`. It also needs its own words in `src/words/` and its own pages in `src/pages.ts`. The type check and `npm test` report anything missing. “What’s new?” then shows the English changelog.
 
 **TypeScript twice:** `tsc` is TypeScript 7 (`@typescript/native`). ESLint cannot use it yet, so the package `typescript` is version 6. Once typescript-eslint supports version 7, one of them is enough.
 

@@ -6,10 +6,13 @@ Format: `- [ ] **Short title** (origin): what and why, in 1–3 sentences; open 
 
 ## Ideas
 
-- [ ] **Bring the prototype into `src/`** (prototype): replace the example game, with rules in `src/rules.ts`, texts in German and English, colours for light and dark, and tests. Suggested as the first phase.
-- [ ] **English word lists** (prototype): open question: every text has to exist in every language (CLAUDE.md), but the lists are German only so far, and English needs lists and pages of its own.
-- [ ] **Bigger word lists** (prototype): correct words that are missing in the list are refused, which feels unfair.
+- [ ] **Missing words** (prototype): the lists have grown to about 1400 German and 1550 English words, but correct words can still be missing, which feels unfair. Open question: how do players report one?
 - [ ] **Daily page** (prototype): the same page for everyone, made from the date.
-- [ ] **Type case on the phone** (prototype): it is below the lines and needs scrolling on small screens.
+- [ ] **Try it on a real phone** (Phase 001): the layout and tapping are only tested in a browser window of 360 pixels.
+- [ ] **Keep a half finished page** (Phase 001): leaving a page or reloading loses its lines.
 
 ## Done and discarded
+
+- [x] **Bring the prototype into `src/`** (prototype) → Phase 001
+- [x] **English word lists** (prototype) → Phase 001
+- [x] **Type case on the phone** (prototype) → Phase 001

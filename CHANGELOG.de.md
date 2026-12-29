@@ -2,6 +2,16 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.1] - 2026-12-29 22:02 UTC - Der Setzkasten ist offen
+
+### Neu
+
+- Sechs Seiten, von leicht bis schwer. Finde zu jedem Thema ein Wort, bevor dir die Buchstaben ausgehen.
+- „Neu mischen“ bringt dir endlos neue Seiten.
+- „Geht das noch auf?“ und „Tipp“ helfen, wenn du nicht weiterkommst.
+- Spiele mit der Tastatur oder tippe die Lettern an. Deutsch und Englisch haben eigene Seiten.
+- Der Startbildschirm zeigt, welche Seiten du schon gesetzt hast.
+
 ## [0.1.0] - 2026-12-29 21:33 UTC - Die erste Version
 
 ### Neu

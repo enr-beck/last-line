@@ -4,26 +4,113 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { ADDRESS } from '../src/address.ts';
 import { entryHtml, HEADING, KINDS, newer, parseChangelog } from '../src/changelog.ts';
 import { preferredLanguage } from '../src/i18n.ts';
-import { LANGUAGES } from '../src/lang/index.ts';
-import { FIELDS, newRound, points, tap } from '../src/rules.ts';
+import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
+import { PAGES } from '../src/pages.ts';
+import * as rules from '../src/rules.ts';
+import { type Topic, WORDS } from '../src/words/index.ts';
 
 const root = new URL('../', import.meta.url);
 const read = (file: string) => readFileSync(new URL(file, root), 'utf8');
 
-/* ---------- Rules ---------- */
-{
-  let round = newRound(Math.random);
-  for (let i = 0; i < 1000; i++) {
-    const before = round.lit;
-    round = tap(round, before, Math.random);
-    assert.notEqual(round.lit, before, 'the light always moves on');
-    assert.ok(round.lit >= 0 && round.lit < FIELDS);
+/* ---------- Words ---------- */
+for (const [k, { letters, spare, rare, topics }] of Object.entries(WORDS)) {
+  const known = new Set(letters);
+  assert.equal(known.size, letters.length, `${k}: a letter is twice in the type case`);
+  for (const letter of spare + rare) assert.ok(known.has(letter), `${k}: ${letter} is unknown`);
+  for (const [topic, words] of Object.entries(topics)) {
+    const twice = words.filter((word, i) => words.indexOf(word) !== i);
+    assert.deepEqual(twice, [], `${k}, ${topic}: words that are there twice`);
+    for (const word of words)
+      assert.ok(
+        word && Array.from(word).every((letter) => known.has(letter)),
+        `${k}, ${topic}: "${word}" has other letters than the type case`,
+      );
   }
-  assert.equal(points(round), 1000);
-  const missed = tap(round, (round.lit + 1) % FIELDS, Math.random);
-  assert.equal(missed.lit, round.lit, 'after a miss the same field stays lit');
-  assert.equal(points(missed), 999);
-  assert.equal(points({ lit: 0, hits: 1, misses: 5 }), 0);
+}
+for (const [topic, ...spellings] of [
+  ['colour', 'GREY', 'GRAY'],
+  ['clothes', 'PYJAMAS', 'PAJAMAS'],
+  ['job', 'JEWELLER', 'JEWELER'],
+] as [Topic, ...string[]][])
+  for (const word of spellings) assert.ok(WORDS.en.topics[topic].includes(word), word);
+
+/* ---------- Fixed pages ---------- */
+{
+  const ids = Object.values(PAGES).flatMap((pages) => pages.map(({ id }) => id));
+  assert.equal(new Set(ids).size, ids.length, 'solved pages are saved under their id');
+  for (const [k, pages] of Object.entries(PAGES) as [LanguageId, (typeof PAGES)[LanguageId]][]) {
+    assert.equal(pages.length, 6);
+    let before = 0;
+    for (const { id, topics, letters } of pages) {
+      const page = { topics, stock: rules.count([letters]) };
+      assert.equal(new Set(topics).size, topics.length, `${id}: a topic is there twice`);
+      const [solution] = rules.solve(WORDS[k], topics, page.stock, 1);
+      assert.ok(solution, `${id} has no solution`);
+      /* Do not just believe the solver */
+      const used = topics.map((topic) => solution[topic]!);
+      topics.forEach((topic, i) => assert.ok(WORDS[k].topics[topic].includes(used[i]!), id));
+      assert.ok(
+        rules.fits(used.join(''), page.stock),
+        `${id}: the solution takes too many letters`,
+      );
+      const { dead, first } = rules.measure(WORDS[k], page);
+      assert.ok(
+        dead / first > before,
+        `${id} is not more difficult than the page before: ${dead} of ${first} first words are dead ends. ` +
+          'Were there new words? "npm run pages" finds other pages.',
+      );
+      before = dead / first;
+    }
+  }
+}
+
+/* ---------- Generator ---------- */
+for (const words of Object.values(WORDS))
+  for (let i = 0; i < 20; i++) {
+    const page = rules.shuffledPage(words, Math.random);
+    assert.equal(new Set(page.topics).size, 5);
+    const { dead, solutions } = rules.measure(words, page);
+    assert.ok(solutions > 1 && solutions < 60 && dead > 4);
+  }
+
+/* ---------- Playing a page ---------- */
+{
+  const words = WORDS.de;
+  const type = (round: rules.Round, text: string) => Array.from(text).reduce(rules.add, round);
+  const set = (round: rules.Round, text: string) => rules.setLine(words, type(round, text));
+  const topics: Topic[] = ['planet', 'number'];
+  const start = rules.begin({ topics, stock: rules.count(['ERDE', 'ELF', 'S']) });
+  assert.equal(rules.solutions(words, start, 99).length, 1);
+
+  let round = type(start, 'EEE');
+  assert.equal(rules.refusal(round, 'E'), 'used');
+  assert.equal(rules.refusal(round, 'X'), 'missing');
+  assert.equal(type(round, 'EX'), round, 'a refused letter changes nothing');
+  assert.equal(rules.setLine(words, round), null, 'EEE is no planet');
+  assert.equal(rules.solutions(words, round, 99).length, 1, 'letters in open lines count as free');
+  round = rules.takeBack(round);
+  assert.equal(round.lines[0]!.text, 'EE');
+  assert.equal(rules.left(round).E, 1);
+  round = rules.clearLine(round);
+  assert.deepEqual(round, start);
+
+  round = set(start, 'ERDE')!;
+  assert.equal(round.active, 1, 'goes on with the next open line');
+  assert.equal(rules.refusal(rules.select(round, 0), 'S'), 'set');
+  const opened = rules.takeBack(rules.select(round, 0));
+  assert.deepEqual(opened.lines[0], { topic: 'planet', text: 'ERD', set: false });
+  assert.ok(!rules.isSolved(round));
+  round = set(round, 'ELF')!;
+  assert.ok(rules.isSolved(round));
+  assert.equal(rules.left(round).S, 1);
+  assert.equal(rules.takeBack(round), round, 'a finished page stays finished');
+
+  const trap = rules.begin({ topics, stock: rules.count(['MARS', 'EINS']) });
+  assert.equal(rules.solutions(words, trap, 99).length, 1);
+  assert.deepEqual(rules.measure(words, trap.page), { first: 2, dead: 0, solutions: 1 });
+  /* EINS uses up the E and the S of the planet. */
+  const dead = rules.begin({ topics, stock: rules.count(['VENUS', 'EI']) });
+  assert.equal(rules.solutions(words, set(rules.select(dead, 1), 'EINS')!, 99).length, 0);
 }
 
 /* ---------- Languages ---------- */

@@ -1,31 +1,201 @@
-/* The rules of the game, without any text and without the page, so that tests/check.ts can try them. */
+/* The rules of the game, the solver and the generator for new pages, without any text and without the page,
+   so that tests/check.ts can try them. */
+import type { Topic, Words } from './words/index.ts';
 
-export const FIELDS = 9;
-export const SECONDS = 20;
+/* How often each letter is there */
+export type Stock = Readonly<Record<string, number>>;
+export interface Page {
+  topics: readonly Topic[];
+  stock: Stock;
+}
+/* One word for each topic of a page */
+export type Solution = Readonly<Partial<Record<Topic, string>>>;
 
+export interface Line {
+  topic: Topic;
+  text: string;
+  /* Set lines are right and do not change until they are opened again */
+  set: boolean;
+}
 export interface Round {
-  /* The field that is lit */
-  lit: number;
-  hits: number;
-  misses: number;
+  page: Page;
+  lines: readonly Line[];
+  active: number;
 }
 
-/* Never the same field twice in a row, otherwise a hit would not be visible */
-function nextField(random: () => number, before?: number) {
-  const free = Array.from({ length: FIELDS }, (_, i) => i).filter((i) => i !== before);
-  return free[Math.floor(random() * free.length)] ?? 0;
+/* ---------- Letters ---------- */
+
+const lettersOf = new Map<string, readonly (readonly [string, number])[]>();
+/* The solver asks for the same words again and again */
+function letters(word: string) {
+  let found = lettersOf.get(word);
+  if (!found) lettersOf.set(word, (found = Object.entries(count([word]))));
+  return found;
 }
 
-export const newRound = (random: () => number): Round => ({
-  lit: nextField(random),
-  hits: 0,
-  misses: 0,
+export function count(texts: readonly string[]): Stock {
+  const stock: Record<string, number> = {};
+  for (const letter of texts.join('')) stock[letter] = (stock[letter] ?? 0) + 1;
+  return stock;
+}
+
+export const fits = (word: string, stock: Stock) =>
+  letters(word).every(([letter, n]) => n <= (stock[letter] ?? 0));
+
+function without(stock: Stock, text: string): Stock {
+  const rest = { ...stock };
+  for (const letter of text) rest[letter] = (rest[letter] ?? 0) - 1;
+  return rest;
+}
+
+/* ---------- Solver ---------- */
+
+/* Finds up to `limit` solutions. None at all means that it cannot work out. */
+export function solve(
+  words: Words,
+  topics: readonly Topic[],
+  stock: Stock,
+  limit: number,
+): Solution[] {
+  const found: Solution[] = [];
+  const search = (open: readonly Topic[], left: Stock, chosen: Solution) => {
+    if (!open.length) {
+      found.push(chosen);
+      return;
+    }
+    /* The topic with the fewest words that still fit goes first, that ends dead ends early. */
+    let next: { topic: Topic; fitting: string[] } | null = null;
+    for (const topic of open) {
+      const fitting = words.topics[topic].filter((word) => fits(word, left));
+      if (!fitting.length) return;
+      if (!next || fitting.length < next.fitting.length) next = { topic, fitting };
+    }
+    if (!next) return;
+    const { topic, fitting } = next;
+    const others = open.filter((t) => t !== topic);
+    for (const word of fitting) {
+      if (found.length >= limit) return;
+      search(others, without(left, word), { ...chosen, [topic]: word });
+    }
+  };
+  search(topics, stock, {});
+  return found;
+}
+
+export interface Difficulty {
+  /* Words that fit as the first one, and how many of them lead to a dead end */
+  first: number;
+  dead: number;
+  /* Solutions, counted up to 200 */
+  solutions: number;
+}
+
+export function measure(words: Words, { topics, stock }: Page): Difficulty {
+  let first = 0;
+  let dead = 0;
+  for (const topic of topics) {
+    const others = topics.filter((t) => t !== topic);
+    for (const word of words.topics[topic]) {
+      if (!fits(word, stock)) continue;
+      first++;
+      if (!solve(words, others, without(stock, word), 1).length) dead++;
+    }
+  }
+  return { first, dead, solutions: solve(words, topics, stock, 200).length };
+}
+
+/* ---------- Generator ---------- */
+
+/* Longer words would leave no choice */
+const LONGEST = 9;
+
+function pick<T>(list: readonly T[], random: () => number): T {
+  const item = list[Math.floor(random() * list.length)];
+  if (item === undefined) throw new Error('Nothing to pick from');
+  return item;
+}
+
+/* The letters of a hidden solution plus a few spare ones, so there is always a solution. */
+export function makePage(words: Words, lines: number, spare: number, random: () => number): Page {
+  const all = Object.keys(words.topics) as Topic[];
+  const topics = new Set<Topic>();
+  while (topics.size < lines) topics.add(pick(all, random));
+  const isRare = (word: string) => Array.from(word).some((letter) => words.rare.includes(letter));
+  const hidden = [...topics].map((topic) =>
+    pick(
+      words.topics[topic].filter((word) => word.length <= LONGEST && !isRare(word)),
+      random,
+    ),
+  );
+  const extra = Array.from({ length: spare }, () => pick(Array.from(words.spare), random));
+  return { topics: [...topics], stock: count([...hidden, ...extra]) };
+}
+
+/* A new page with a few dead ends, and with neither just one solution nor very many */
+export function shuffledPage(words: Words, random: () => number): Page {
+  for (;;) {
+    const page = makePage(words, 5, 2, random);
+    const { dead, solutions } = measure(words, page);
+    if (solutions > 1 && solutions < 60 && dead > 4) return page;
+  }
+}
+
+/* ---------- Playing a page ---------- */
+
+export const begin = (page: Page): Round => ({
+  page,
+  lines: page.topics.map((topic) => ({ topic, text: '', set: false })),
+  active: 0,
 });
 
-export const tap = (round: Round, field: number, random: () => number): Round =>
-  field === round.lit
-    ? { ...round, lit: nextField(random, round.lit), hits: round.hits + 1 }
-    : { ...round, misses: round.misses + 1 };
+export const isSolved = ({ lines }: Round) => lines.every((line) => line.set);
+const activeLine = ({ lines, active }: Round) => lines[active];
 
-/* A miss costs a point, but nobody ends up below zero. */
-export const points = ({ hits, misses }: Round) => Math.max(0, hits - misses);
+/* What is left in the type case */
+export const left = ({ page, lines }: Round): Stock =>
+  without(page.stock, lines.map((line) => line.text).join(''));
+
+const change = (round: Round, line: Partial<Line>): Round => ({
+  ...round,
+  lines: round.lines.map((old, i) => (i === round.active ? { ...old, ...line } : old)),
+});
+
+export const select = (round: Round, active: number): Round =>
+  isSolved(round) || !round.lines[active] ? round : { ...round, active };
+
+/* Why a letter cannot be added: the line is set, all of this letter are used, or the page has none */
+export function refusal(round: Round, letter: string): 'set' | 'used' | 'missing' | null {
+  if (activeLine(round)?.set) return 'set';
+  if (!round.page.stock[letter]) return 'missing';
+  return left(round)[letter] ? null : 'used';
+}
+
+export const add = (round: Round, letter: string): Round =>
+  refusal(round, letter)
+    ? round
+    : change(round, { text: (activeLine(round)?.text ?? '') + letter });
+
+/* Also opens a line that is set */
+export const takeBack = (round: Round): Round =>
+  isSolved(round)
+    ? round
+    : change(round, { text: activeLine(round)?.text.slice(0, -1) ?? '', set: false });
+
+export const clearLine = (round: Round): Round =>
+  isSolved(round) ? round : change(round, { text: '', set: false });
+
+/* Sets the active line and goes on to the next open one. Null if the word is not in the list. */
+export function setLine(words: Words, round: Round): Round | null {
+  const line = activeLine(round);
+  if (!line || !words.topics[line.topic].includes(line.text)) return null;
+  const after = change(round, { set: true });
+  const open = after.lines.findIndex((l) => !l.set);
+  return { ...after, active: open < 0 ? round.active : open };
+}
+
+/* Solutions with the lines that are set. Letters in open lines count as free. */
+export function solutions(words: Words, { page, lines }: Round, limit: number): Solution[] {
+  const used = lines.map((line) => (line.set ? line.text : '')).join('');
+  const open = lines.filter((line) => !line.set).map((line) => line.topic);
+  return solve(words, open, without(page.stock, used), limit);
+}

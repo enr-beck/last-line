@@ -1,3 +1,5 @@
-/* Only what the game uses, because the offline copy contains all of it */
-@import '@fontsource/fredoka/latin-400.css';
-@import '@fontsource/fredoka/latin-600.css';
+/* Only what the game uses, because the offline copy contains all of it. The capital ẞ is in latin-ext. */
+@import '@fontsource/alfa-slab-one/latin-400.css';
+@import '@fontsource/alfa-slab-one/latin-ext-400.css';
+@import '@fontsource/zilla-slab/latin-400.css';
+@import '@fontsource/zilla-slab/latin-600.css';

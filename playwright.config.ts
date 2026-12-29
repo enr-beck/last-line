@@ -1,6 +1,7 @@
 /* Browser tests: npm run test:browser builds the game and checks exactly this build. */
 import { defineConfig, devices } from '@playwright/test';
 
+/* A port of its own, so that tests of several games can run at the same time without testing each other. */
 export default defineConfig({
   testDir: 'tests/browser',
   fullyParallel: true,
@@ -9,7 +10,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:4173/',
+    baseURL: 'http://localhost:4174/',
     locale: 'de-DE',
     screenshot: 'only-on-failure',
     /* Nobody waits for animations. */
@@ -18,8 +19,8 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   webServer: {
-    command: 'npm run preview -- --port 4173 --strictPort',
-    url: 'http://localhost:4173/',
+    command: 'npm run preview -- --port 4174 --strictPort',
+    url: 'http://localhost:4174/',
     reuseExistingServer: !process.env.CI,
   },
   projects: [

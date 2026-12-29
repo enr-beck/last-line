@@ -1,40 +1,205 @@
-/* The example game: playing a round, the record and the languages. */
+/* The game: all fixed pages, the controls, shuffled pages, saved progress and the languages. */
 import { expect, type Page, test } from '@playwright/test';
-import { LANGUAGES } from '../../src/lang/index.ts';
-import { SECONDS } from '../../src/rules.ts';
-import { expectToFit, watchErrors } from './helpers.ts';
+import { type LanguageId, LANGUAGES } from '../../src/lang/index.ts';
+import { PAGES } from '../../src/pages.ts';
+import { count, solve } from '../../src/rules.ts';
+import { type Topic, WORDS } from '../../src/words/index.ts';
+import { expectToFit, KEY, watchErrors } from './helpers.ts';
+import { compartment, play, solutionOf, tap, type } from './play.ts';
 
 const { de, en } = LANGUAGES;
-const points = (page: Page) => page.locator('#points');
+const message = (page: Page) => page.locator('#message');
+const progress = (page: Page) => page.locator('#progress');
+const line = (page: Page, i: number) => page.locator('#lines button').nth(i);
+const word = (page: Page, i: number) => line(page, i).locator('span');
+
+/* As high as a small phone with the bars of the browser */
+const PHONE = 640;
+async function expectLinesAndCaseTogether(page: Page) {
+  const { width } = page.viewportSize()!;
+  if (width > 700) return;
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const box = (await page.locator('#case').boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(PHONE);
+}
 
 test.beforeEach(({ page }) => {
   watchErrors(page);
 });
 
-test('a round counts hits and misses and remembers the record', async ({ page }) => {
-  await page.clock.install();
+for (const [language, how] of [
+  ['de', type],
+  ['en', tap],
+] as const)
+  test(`all fixed pages can be solved one after the other, ${language}`, async ({ page }) => {
+    const texts = LANGUAGES[language];
+    const all = PAGES[language].length;
+    await page.goto('./');
+    await page.locator('#language').selectOption(language);
+    await expect(progress(page)).toHaveText(texts.start.progress(0, all));
+    await expectToFit(page);
+    await page.locator('#play').click();
+    for (const [i, { topics, letters }] of PAGES[language].entries()) {
+      await expect(page.locator('#sheet')).toHaveText(texts.game.page(i + 1));
+      await expect(page.locator('#lines button')).toHaveCount(topics.length);
+      await expectLinesAndCaseTogether(page);
+      await play(page, language, i, how);
+      const left = letters.length - solutionOf(language, i).join('').length;
+      await expect(message(page)).toHaveText(texts.game.solved(left));
+      await expectToFit(page);
+      await expectLinesAndCaseTogether(page);
+      const next = page.locator('#next');
+      await expect(next).toBeFocused();
+      await expect(next).toHaveText(i < all - 1 ? texts.game.next : texts.start.shuffle);
+      if (i < all - 1) await page.keyboard.press('Enter');
+    }
+    await page.locator('#home').click();
+    await expect(progress(page)).toHaveText(texts.start.progress(all, all));
+    await expect(page.locator('#sheets .done')).toHaveCount(all);
+  });
+
+test('lines are written, deleted, set and opened again', async ({ page }) => {
   await page.goto('./');
-  await expectToFit(page);
   await page.locator('#play').click();
-  await expect(page.locator('#start')).toBeHidden();
-  await expect(points(page)).toHaveText(de.game.points(0));
-  for (let i = 0; i < 3; i++) await page.locator('#fields .lit').click();
-  await expect(points(page)).toHaveText(de.game.points(3));
-  await page.locator('#fields button:not(.lit)').first().click();
-  await expect(points(page)).toHaveText(de.game.points(2));
-  await expectToFit(page);
+  const [first, second] = solutionOf('de', 0) as [string, string];
+  const { letters, topics } = PAGES.de[0]!;
+  const letter = first.charAt(0);
+  const n = count([letters])[letter]!;
+  await expect(line(page, 0)).toBeFocused();
+  await expect(line(page, 0)).toHaveAttribute('aria-current', 'true');
 
-  await page.clock.runFor(SECONDS * 1000 + 200);
-  await expect(page.locator('#result')).toHaveText(de.game.points(2));
-  await expect(page.locator('#record')).toHaveText(de.end.record);
-  await expect(page.locator('#again')).toBeFocused();
-  await expectToFit(page);
+  await type(page, first);
+  await expect(word(page, 0)).toHaveText(first);
+  await page.keyboard.press('Backspace');
+  await expect(word(page, 0)).toHaveText(first.slice(0, -1));
+  await page.locator('#clear').click();
+  await expect(word(page, 0)).toHaveText('');
+  await expect(compartment(page, letter)).toHaveAttribute('aria-label', de.game.letter(letter, n));
+  await tap(page, letter);
+  await expect(compartment(page, letter)).toHaveAttribute(
+    'aria-label',
+    de.game.letter(letter, n - 1),
+  );
+  await page.keyboard.press('Enter');
+  await expect(message(page)).toHaveText(de.game.unknown(letter, de.topics[topics[0]!]));
 
-  await page.locator('#again').click();
-  await page.clock.runFor(SECONDS * 1000 + 200);
-  await expect(page.locator('#record')).toHaveText(de.end.best(2));
+  await type(page, first.slice(1));
+  await page.keyboard.press('Enter');
+  await expect(message(page)).toHaveText(de.game.wordSet(first));
+  await expect(line(page, 0)).toContainText(de.game.isSet);
+  await expect(line(page, 1)).toHaveAttribute('aria-current', 'true');
+
+  await page.keyboard.press('ArrowUp');
+  await type(page, letter);
+  await expect(message(page)).toHaveText(de.game.lineIsSet);
+  await page.locator('#delete').click();
+  await expect(line(page, 0)).not.toContainText(de.game.isSet);
+  await expect(word(page, 0)).toHaveText(first.slice(0, -1));
+
+  await line(page, 1).click();
+  await type(page, second.charAt(0));
+  await expect(word(page, 1)).toHaveText(second.charAt(0));
+  /* With the tab key to another line: Enter selects it, and does not set anything. */
+  await line(page, 2).focus();
+  await page.keyboard.press('Enter');
+  await expect(line(page, 2)).toHaveAttribute('aria-current', 'true');
+
+  await page.locator('#restart').click();
+  await expect(message(page)).toHaveText(de.game.restarted);
+  for (const i of [0, 1, 2]) await expect(word(page, i)).toHaveText('');
+});
+
+test('says why a letter does not work, also for umlauts and ß', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#play').click();
+  const press = (key: string) =>
+    page.evaluate((k) => dispatchEvent(new KeyboardEvent('keydown', { key: k })), key);
+  await press('ß');
+  await expect(message(page)).toHaveText(de.game.missing('ẞ'));
+  await press('ö');
+  await expect(word(page, 0)).toHaveText('Ö');
+  await press('ö');
+  await expect(message(page)).toHaveText(de.game.used('Ö'));
+  await expect(compartment(page, 'Ö')).toHaveAttribute('aria-disabled', 'true');
+  /* An empty compartment also answers when it is tapped. Playwright takes it for disabled. */
+  await compartment(page, 'X').click({ force: true });
+  await expect(message(page)).toHaveText(de.game.missing('X'));
+});
+
+test('tells whether the page can still work out, and gives a hint', async ({ page }) => {
+  const words = WORDS.de;
+  const { topics, letters } = PAGES.de[0]!;
+  const stock = count([letters]);
+  const all = solve(words, topics, stock, 100);
+  await page.goto('./');
+  await page.locator('#play').click();
+  await page.locator('#check').click();
+  await expect(message(page)).toHaveText(de.game.works(all.length, 99));
+  const [topic] = topics as [Topic];
+  const hinted = all[0]![topic]!;
+  await page.locator('#hint').click();
+  await expect(message(page)).toHaveText(
+    de.game.startsWith(de.topics[topic], hinted.charAt(0), hinted.length),
+  );
+  /* A first word that is right, but leaves too little for the others */
+  const used = new Set(all.map((solution) => solution[topic]));
+  const fits = (text: string) =>
+    Object.entries(count([text])).every(([letter, n]) => n <= (stock[letter] ?? 0));
+  const trap = words.topics[topic].find((text) => fits(text) && !used.has(text))!;
+  await type(page, trap);
+  await page.keyboard.press('Enter');
+  await expect(message(page)).toHaveText(de.game.wordSet(trap));
+  await page.locator('#check').click();
+  await expect(message(page)).toHaveText(de.game.deadEnd);
+  await page.locator('#hint').click();
+  await expect(message(page)).toHaveText(de.game.noHint);
+  await expectToFit(page);
+});
+
+test('a shuffled page can be solved, and leads to the next one', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#shuffle').click();
+  await expect(page.locator('#sheet')).toHaveText(de.game.shuffled);
+  await expect(page.locator('#lines button')).toHaveCount(5);
+  await expectLinesAndCaseTogether(page);
+  const names = await page.locator('#lines small').allTextContents();
+  const topics = names.map(
+    (name) => Object.entries(de.topics).find(([, text]) => text === name)![0] as Topic,
+  );
+  const compartments = await page.locator('#case button').allTextContents();
+  const letters = compartments.map((text) => text.charAt(0).repeat(Number(text.slice(1))));
+  const [solution] = solve(WORDS.de, topics, count(letters), 1);
+  for (const topic of topics) {
+    await type(page, solution![topic]!);
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.locator('#next')).toHaveText(de.start.shuffle);
+  await page.locator('#next').click();
+  await expect(page.locator('#lines .set')).toHaveCount(0);
+  await page.locator('#home').click();
+  await expect(progress(page)).toHaveText(de.start.progress(0, PAGES.de.length));
+});
+
+test('remembers solved pages for each language, and ignores broken data', async ({ page }) => {
+  const expectSolved = async (language: LanguageId, n: number) => {
+    await page.locator('#language').selectOption(language);
+    const all = PAGES[language].length;
+    await expect(progress(page)).toHaveText(LANGUAGES[language].start.progress(n, all));
+    await expect(page.locator('#sheets .done')).toHaveCount(n);
+  };
+  await page.goto('./');
+  await page.locator('#play').click();
+  await play(page, 'de', 0);
+  await expect(page.locator('#next')).toBeVisible();
   await page.reload();
-  await expect(page.locator('#best')).toHaveText(de.end.best(2));
+  await expectSolved('en', 0);
+  await expectSolved('de', 1);
+  /* "Play" goes on with the first unsolved page. */
+  await page.locator('#play').click();
+  await expect(page.locator('#sheet')).toHaveText(de.game.page(2));
+  await page.evaluate((key) => localStorage.setItem(key, '{"x":1}'), KEY + 'solved.de');
+  await page.reload();
+  await expectSolved('de', 0);
 });
 
 test('starts in the language of the browser and remembers another one', async ({ page }) => {
@@ -46,6 +211,9 @@ test('starts in the language of the browser and remembers another one', async ({
   await page.reload();
   await expect(page.locator('h1')).toHaveText(en.title);
   await expect(page).toHaveTitle(en.title);
+  await page.locator('#play').click();
+  await expect(page.locator('#case button')).toHaveCount(26);
+  await expect(line(page, 0)).toContainText(en.topics[PAGES.en[0]!.topics[0]!]);
 });
 
 test.describe('without a translation', () => {
