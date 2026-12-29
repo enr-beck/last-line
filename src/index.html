@@ -4,10 +4,13 @@
     <meta charset="utf-8" />
     <title>Last Line</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="description" content="Last Line, a game for your browser." />
+    <meta
+      name="description"
+      content="A word game for your browser: every topic needs a word, and all lines share one type case."
+    />
     <!-- vite.config.ts fills in the version -->
     <meta name="version" content="" />
-    <meta name="theme-color" content="#1d2440" />
+    <meta name="theme-color" content="#1b1713" />
     <!-- src/i18n.ts switches to the manifest of the chosen language -->
     <link rel="manifest" id="manifest" href="./manifest.en.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
@@ -28,7 +31,8 @@
       <h1 data-t="title"></h1>
       <p data-t="start.intro"></p>
       <button type="button" class="go" id="play" data-t="start.play"></button>
-      <p id="best"></p>
+      <p id="progress"></p>
+      <div id="sheets"></div>
       <button type="button" id="whats-new">
         <span data-t="changelog.title"></span> <b id="unread" hidden></b>
       </button>
@@ -44,16 +48,30 @@
     </main>
 
     <main id="game" hidden>
-      <p class="bar"><b id="points"></b> <span id="time"></span></p>
-      <div id="fields"></div>
-    </main>
-
-    <main id="end" hidden>
-      <h2 data-t="end.title"></h2>
-      <p id="result"></p>
-      <p id="record"></p>
-      <button type="button" class="go" id="again" data-t="end.again"></button>
-      <button type="button" id="home" data-t="end.home"></button>
+      <div class="bar">
+        <button type="button" id="home" data-t="game.home"></button>
+        <h2 id="sheet"></h2>
+      </div>
+      <div id="workshop">
+        <div id="lines"></div>
+        <p id="message" role="status"></p>
+        <div id="case" role="group"></div>
+        <div id="controls">
+          <button type="button" class="go" id="next"></button>
+          <button type="button" class="go" id="set" data-t="game.set"></button>
+          <button type="button" id="delete" data-t="game.delete"></button>
+          <button type="button" id="check" data-t="game.check"></button>
+          <button type="button" id="hint" data-t="game.hint"></button>
+          <button type="button" id="clear" data-t="game.clear"></button>
+          <button type="button" id="restart" data-t="game.restart"></button>
+        </div>
+      </div>
+      <details id="help">
+        <summary data-t="help.title"></summary>
+        <p data-t="help.input"></p>
+        <p data-t="help.lines"></p>
+        <p data-t="help.words"></p>
+      </details>
     </main>
 
     <main id="changelog" hidden>

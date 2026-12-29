@@ -1,13 +1,30 @@
 /* All colours are here, so that light and dark stay complete */
 :root {
   color-scheme: light dark;
-  --back: light-dark(#f4f1ea, #161b30);
-  --card: light-dark(#ffffff, #252d4d);
-  --ink: light-dark(#1d2440, #f4f1ea);
-  --line: light-dark(#8b8fa3, #7d86ad);
-  --go: light-dark(#b8301b, #ffc83d);
-  --go-ink: light-dark(#ffffff, #1d2440);
-  --lit: light-dark(#b8301b, #ffc83d);
+  --back: light-dark(#f2b51d, #1b1713);
+  --card: light-dark(#fffdf7, #2b241c);
+  --ink: light-dark(#1b1713, #f8ecd0);
+  --line: light-dark(#1b1713, #a08a5c);
+  --hover: light-dark(#ffd050, #3a3024);
+  --go: light-dark(#1b1713, #f2b51d);
+  --go-ink: light-dark(#ffffff, #1b1713);
+  --focus: light-dark(#8c1d17, #ffd97a);
+  --shadow: light-dark(#1b1713, #000000);
+  /* The lines on the paper */
+  --active: light-dark(#fbe3a0, #4d3c14);
+  --set: light-dark(#b3261e, #ff9b8c);
+  /* The type case looks almost the same in both */
+  --wood: light-dark(#6e3b1f, #5a2f18);
+  --hole: light-dark(#4d2713, #3a1d0d);
+  --hole-shadow: #2a1408;
+  --hole-ink: #c99b7d;
+  --metal: #f1efe9;
+  --metal-dark: #c9c5ba;
+  --metal-shadow: #8d887b;
+  --metal-ink: #1b1713;
+  --metal-count: #9c1d16;
+  --mark: #1b1713;
+  --mark-ink: #ffd050;
   --added: light-dark(#23714a, #7fd8a5);
   --changed: light-dark(#2b56b8, #a3c1ff);
   --fixed: light-dark(#a83a0d, #ffab87);
@@ -23,8 +40,9 @@ body {
   background: var(--back);
   color: var(--ink);
   font:
-    18px/1.5 Fredoka,
-    sans-serif;
+    18px/1.45 'Zilla Slab',
+    Georgia,
+    serif;
 }
 main {
   max-width: 560px;
@@ -33,12 +51,16 @@ main {
 }
 h1,
 h2 {
-  line-height: 1.2;
+  font:
+    400 32px/1.15 'Alfa Slab One',
+    Georgia,
+    serif;
   overflow-wrap: anywhere;
 }
+h1 {
+  font-size: 44px;
+}
 b,
-h1,
-h2,
 h3,
 h4,
 h5 {
@@ -49,18 +71,24 @@ select {
   min-height: 44px;
   padding: 8px 16px;
   border: 2px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
+  border-radius: 4px;
+  background: var(--back);
   color: inherit;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
+}
+@media (hover: hover) {
+  button:not(.go):hover {
+    background: var(--hover);
+  }
 }
 button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 :focus-visible {
-  outline: 3px solid var(--changed);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 a {
@@ -80,7 +108,7 @@ footer {
   font-size: 15px;
 }
 
-/* The notice about a new version waits until the round is over */
+/* The notice about a new version waits until the page is solved */
 #update {
   display: flex;
   flex-wrap: wrap;
@@ -90,37 +118,253 @@ footer {
   padding: 8px 16px;
   background: var(--card);
 }
-body:has(#game:not([hidden])) #update {
+body:has(#game:not([hidden], .solved)) #update {
   display: none;
 }
 
-/* The example game */
+/* Start screen */
+#sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+#sheets .done::after {
+  content: ' ✓';
+}
+
+/* The game */
+#game {
+  max-width: 1080px;
+  padding-top: 12px;
+}
 .bar {
   display: flex;
-  justify-content: space-between;
-  margin: 0 0 12px;
-  font-size: 22px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
 }
-#fields {
+#sheet {
+  margin: 0;
+  font-size: 26px;
+}
+#workshop {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  max-width: min(100%, 70vh);
-  margin: 0 auto;
+  grid-template:
+    'lines message' auto
+    'lines case' auto
+    'lines controls' 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px 28px;
+  margin-top: 12px;
+}
+#lines {
+  grid-area: lines;
+  align-self: start;
+  padding: 14px clamp(12px, 3vw, 26px) 18px;
+  background: var(--card);
+  box-shadow: 7px 7px 0 var(--shadow);
+}
+#lines button {
+  display: block;
+  width: 100%;
+  min-height: 74px;
+  padding: 8px 4px 4px;
+  border: 0;
+  border-bottom: 3px solid var(--line);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+#lines small {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+}
+#lines button > span {
+  display: block;
+  min-height: 1.2em;
+  overflow-wrap: anywhere;
+  font:
+    400 clamp(22px, 3.4vw, 34px) / 1.2 'Alfa Slab One',
+    Georgia,
+    serif;
+}
+#lines .set > span {
+  color: var(--set);
+}
+#lines [aria-current='true'] {
+  background: var(--active);
+}
+/* The place for the next letter */
+#lines [aria-current='true']:not(.set) > span::after {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 0.85em;
+  margin-left: 3px;
+  background: var(--set);
+  vertical-align: -0.08em;
+}
+#lines .wrong > span {
+  animation: shake 0.3s;
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-7px);
+  }
+  75% {
+    transform: translateX(7px);
+  }
+}
+#message {
+  grid-area: message;
+  min-height: 2.9em;
+  margin: 0;
+  font-weight: 600;
+}
+#case {
+  grid-area: case;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--wood);
+  box-shadow: 7px 7px 0 var(--shadow);
+  /* Fast tapping must not zoom. */
+  touch-action: manipulation;
+  user-select: none;
+}
+#case button {
+  position: relative;
+  min-width: 0;
+  height: clamp(46px, 5.4vw, 60px);
+  min-height: 0;
+  padding: 8px 8px 0 0;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--metal), var(--metal-dark));
+  box-shadow: inset -3px -4px 0 var(--metal-shadow);
+  color: var(--metal-ink);
+  font:
+    400 25px/1 'Alfa Slab One',
+    Georgia,
+    serif;
+}
+#case button:focus-visible {
+  outline-color: var(--mark-ink);
+}
+#case i {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  color: var(--metal-count);
+  font:
+    600 14px/1 'Zilla Slab',
+    Georgia,
+    serif;
+}
+#case [aria-disabled='true'] {
+  background: var(--hole);
+  box-shadow: inset 3px 4px 0 var(--hole-shadow);
+  color: var(--hole-ink);
+  cursor: default;
+}
+#case [aria-disabled='true'] i {
+  color: var(--hole-ink);
+}
+#controls {
+  grid-area: controls;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 8px;
+  margin-top: 6px;
   touch-action: manipulation;
 }
-#fields button {
-  aspect-ratio: 1;
-  border-radius: 20%;
+#help {
+  margin-top: 24px;
 }
-#fields .lit {
-  border-color: transparent;
-  background: var(--lit);
-}
-#result {
-  margin: 0;
-  font-size: 40px;
+#help summary {
+  padding: 8px 0;
   font-weight: 600;
+  cursor: pointer;
+}
+#help p {
+  max-width: 65ch;
+  margin: 0 0 8px;
+}
+/* On the phone, all lines and the type case fit on the screen together. */
+@media (max-width: 700px) {
+  #game {
+    padding: 6px 12px 24px;
+  }
+  #sheet {
+    font-size: 21px;
+  }
+  #workshop {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  #lines {
+    align-self: stretch;
+    padding: 2px 10px 6px;
+    box-shadow: 4px 4px 0 var(--shadow);
+  }
+  #lines button {
+    min-height: 44px;
+    padding: 3px 4px 0;
+    border-bottom-width: 2px;
+  }
+  #lines small {
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  #lines button > span {
+    font-size: 21px;
+    line-height: 1.15;
+    min-height: 1.15em;
+  }
+  #message {
+    display: grid;
+    align-items: center;
+    min-height: 2.5em;
+    margin-top: 3px;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  #case {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px;
+    box-shadow: 4px 4px 0 var(--shadow);
+  }
+  #case button {
+    height: 44px;
+    padding: 10px 4px 0 0;
+    box-shadow: inset -2px -3px 0 var(--metal-shadow);
+    font-size: 19px;
+  }
+  #case i {
+    top: 3px;
+    right: 4px;
+    font-size: 13px;
+  }
+  #controls {
+    gap: 6px;
+  }
+  #controls button {
+    flex-grow: 1;
+    padding: 6px 10px;
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lines .wrong > span {
+    animation: none;
+  }
 }
 
 /* What's new? */
@@ -128,15 +372,15 @@ body:has(#game:not([hidden])) #update {
 #versions summary b {
   padding: 1px 8px;
   border-radius: 6px;
-  background: #ffc83d;
-  color: #1d2440;
+  background: var(--mark);
+  color: var(--mark-ink);
 }
 #versions h3 {
   margin: 22px 0 8px;
 }
 #versions details {
   margin-bottom: 10px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--card);
 }
 #versions summary {

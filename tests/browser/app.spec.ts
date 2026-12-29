@@ -3,7 +3,7 @@ import { cp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { LANGUAGES } from '../../src/lang/index.ts';
-import { SECONDS } from '../../src/rules.ts';
+import { play } from './play.ts';
 import { DIST, test } from './server.ts';
 
 const waitForWorker = (page: Page) =>
@@ -30,16 +30,16 @@ test('starts and plays without a network', async ({ page, server }) => {
   await expect(page.locator('h1')).toHaveText(LANGUAGES.de.title);
   /* The intro and the font are part of the offline copy */
   expect(await page.evaluate(() => typeof softCapSplash)).toBe('object');
-  expect(
-    await page.evaluate(() => document.fonts.load('600 20px Fredoka').then((f) => f.length)),
-  ).toBe(1);
+  for (const font of ['600 20px "Zilla Slab"', '400 20px "Alfa Slab One"'])
+    expect(
+      await page.evaluate((x) => document.fonts.load(x).then((f) => f.length), font),
+    ).toBeGreaterThan(0);
   await page.locator('#play').click();
-  await page.locator('#fields .lit').click();
-  await expect(page.locator('#points')).toHaveText(LANGUAGES.de.game.points(1));
+  await play(page, 'de', 0);
+  await expect(page.locator('#next')).toBeVisible();
 });
 
-test('points out a new version, but not during a round', async ({ page, server }, testInfo) => {
-  await page.clock.install();
+test('points out a new version, but not within a page', async ({ page, server }, testInfo) => {
   await page.goto(server.url);
   await waitForWorker(page);
   const notice = page.locator('#update');
@@ -53,7 +53,7 @@ test('points out a new version, but not during a round', async ({ page, server }
   await expect(notice).not.toHaveAttribute('hidden');
   await expect(notice).toBeHidden();
 
-  await page.clock.runFor(SECONDS * 1000 + 200);
+  await play(page, 'de', 0);
   await expect(notice).toBeVisible();
   await page.locator('#reload').click();
   await expect(page.locator('#version')).toHaveText(LANGUAGES.de.start.version('newe'));

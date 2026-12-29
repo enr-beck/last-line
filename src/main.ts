@@ -1,20 +1,47 @@
-import { best, prepareGame, startRound } from './game.ts';
+import { openPage, prepareGame, shufflePage, solvedPages } from './game.ts';
 import { chosenLanguage, fillLanguageMenu, language, texts, useLanguage } from './i18n.ts';
+import { PAGES } from './pages.ts';
 import { startServiceWorker, version } from './pwa.ts';
 import { $, show } from './view.ts';
 import { drawUnread } from './whats-new.ts';
 
+function drawPages() {
+  const pages = PAGES[language];
+  const solved = solvedPages();
+  $('progress').textContent = texts.start.progress(solved.length, pages.length);
+  const buttons = pages.map(({ id }, i) => {
+    const button = document.createElement('button');
+    const done = solved.includes(id);
+    button.type = 'button';
+    button.className = done ? 'done' : '';
+    button.textContent = String(i + 1);
+    button.setAttribute('aria-label', texts.start.page(i + 1, done));
+    button.onclick = () => openPage(i);
+    return button;
+  });
+  const shuffle = document.createElement('button');
+  shuffle.type = 'button';
+  shuffle.id = 'shuffle';
+  shuffle.textContent = texts.start.shuffle;
+  shuffle.onclick = shufflePage;
+  $('sheets').replaceChildren(...buttons, shuffle);
+}
+
 function drawStart() {
   $('language', HTMLSelectElement).value = language;
-  $('best').textContent = best() ? texts.end.best(best()) : '';
   $('version').textContent = version && texts.start.version(version.slice(0, 4));
+  drawPages();
   drawUnread();
 }
 
 fillLanguageMenu($('language', HTMLSelectElement), drawStart);
 prepareGame();
-$('play').onclick = startRound;
-$('again').onclick = startRound;
+/* The first unsolved page, or the first one if all are solved */
+$('play').onclick = () => {
+  const solved = solvedPages();
+  const unsolved = PAGES[language].findIndex(({ id }) => !solved.includes(id));
+  openPage(Math.max(0, unsolved));
+};
 $('home').onclick = () => {
   drawStart();
   show('start');
