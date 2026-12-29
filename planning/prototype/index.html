@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Letzte Zeile</title>
+<meta name="claude:search" content="Letzte Zeile ist ein deutsches Wortspiel im Browser. Man setzt zu jedem Thema ein Wort aus einem Setzkasten, in dem jeder Buchstabe nur begrenzt vorhanden ist. Sechs feste Seiten und endlos neue Seiten, gestaltet wie eine Buchdruckwerkstatt in Senfgelb und Schwarz.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Zilla+Slab:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f2b51d;color:#1b1713;font:17px/1.45 "Zilla Slab",Georgia,serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:18px 16px 32px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+h1{font:400 40px/1.05 "Alfa Slab One",Georgia,serif;margin:0}
+p{margin:0;max-width:66ch}
+nav,.bar{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 17px "Zilla Slab",Georgia,serif;min-height:44px;min-width:44px;padding:6px 14px;border:2px solid #1b1713;border-radius:4px;background:#f2b51d;color:#1b1713;cursor:pointer}
+button:hover{background:#ffd050}
+button:focus-visible{outline:3px solid #b3261e;outline-offset:2px}
+button[aria-current=true],button.main{background:#1b1713;color:#fff}
+button.done:not([aria-current=true])::after{content:" ✓"}
+#play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;margin:16px 0;align-items:start}
+#page{background:#fffdf7;padding:14px clamp(12px,3vw,26px) 18px;box-shadow:7px 7px 0 #1b1713}
+.line{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:3px solid #1b1713;border-radius:0;padding:8px 4px 4px;min-height:74px}
+.line:hover{background:#fdf0c8}
+.line[aria-current=true]{background:#fbe3a0;color:#1b1713}
+.line small{display:block;font-size:16px}
+.line span{display:block;font:400 clamp(22px,4.6vw,34px)/1.2 "Alfa Slab One",Georgia,serif;min-height:1.2em;overflow-wrap:anywhere}
+.line.ok span{color:#b3261e}
+.line[aria-current=true]:not(.ok) span::after{content:"";display:inline-block;width:3px;height:.85em;background:#b3261e;margin-left:3px;vertical-align:-.08em}
+.bad span{animation:s .3s}@keyframes s{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#case{background:#6e3b1f;padding:10px;border-radius:6px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;box-shadow:7px 7px 0 #1b1713}
+#case button{position:relative;aspect-ratio:1;padding:8px 8px 0 0;border:0;border-radius:3px;background:linear-gradient(135deg,#f1efe9,#c9c5ba);font:400 clamp(19px,2.9vw,26px)/1 "Alfa Slab One",Georgia,serif;box-shadow:inset -3px -4px 0 #8d887b}
+#case button:hover{background:#fff}
+#case button i{position:absolute;right:5px;top:3px;font:600 14px/1 "Zilla Slab",Georgia,serif;color:#9c1d16}
+#case button:disabled{background:#4d2713;color:#a8785a;box-shadow:inset 3px 4px 0 #391b0c;cursor:default}
+#case button:disabled i{color:#c99b7d}
+#say{min-height:3em;margin:14px 0 8px;font-weight:600;font-size:18px}
+@media(max-width:640px){#play{grid-template-columns:minmax(0,1fr)}#case{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:8px}#case button{aspect-ratio:auto;height:46px;min-width:0}#case button i{right:3px;top:3px;font-size:13px}.line{min-height:62px}#case button{padding:8px 6px 0 0}}
+@media(prefers-reduced-motion:reduce){.bad span{animation:none}}
+</style></head><body><main>
+<header><h1>Letzte Zeile</h1><nav id="nav" aria-label="Seiten"></nav></header>
+<p style="margin-top:8px">Finde zu jedem Thema ein Wort. Der Setzkasten muss für alle Zeilen reichen, also geh sparsam mit den Buchstaben um.</p>
+<p id="say" role="status"></p>
+<div class="bar"><button id="set" class="main">Zeile setzen (Enter)</button><button id="back">Löschen</button><button id="clear">Zeile leeren</button><button id="check">Geht das noch auf?</button><button id="tip">Tipp</button><button id="reset">Seite neu</button></div>
+<div id="play"><div id="page"></div><div id="case" aria-label="Setzkasten"></div></div>
+<p>Tippe auf der Tastatur oder klicke Lettern an. Mit den Pfeiltasten oder per Klick wechselst du die Zeile. Es zählen die Wörter aus der eingebauten Liste, jeweils in der Grundform.</p>
+</main>
+<script>
+/*CORE*/
+const CAT=Object.fromEntries(`Farbe:ROT BLAU GRÜN GELB WEIẞ SCHWARZ GRAU BRAUN ROSA LILA ORANGE VIOLETT TÜRKIS BEIGE PINK GOLD SILBER PURPUR OCKER MAGENTA CYAN INDIGO KHAKI OLIV BORDEAUX CREME
+Monat:JANUAR FEBRUAR MÄRZ APRIL MAI JUNI JULI AUGUST SEPTEMBER OKTOBER NOVEMBER DEZEMBER
+Wochentag:MONTAG DIENSTAG MITTWOCH DONNERSTAG FREITAG SAMSTAG SONNABEND SONNTAG
+Zahl bis zwölf:NULL EINS ZWEI DREI VIER FÜNF SECHS SIEBEN ACHT NEUN ZEHN ELF ZWÖLF
+Planet:MERKUR VENUS ERDE MARS JUPITER SATURN URANUS NEPTUN
+Land in Europa:DEUTSCHLAND FRANKREICH ITALIEN SPANIEN PORTUGAL POLEN SCHWEIZ ÖSTERREICH BELGIEN NIEDERLANDE LUXEMBURG DÄNEMARK SCHWEDEN NORWEGEN FINNLAND ISLAND IRLAND ENGLAND SCHOTTLAND WALES ESTLAND LETTLAND LITAUEN TSCHECHIEN SLOWAKEI SLOWENIEN UNGARN KROATIEN SERBIEN BOSNIEN MONTENEGRO KOSOVO ALBANIEN GRIECHENLAND BULGARIEN RUMÄNIEN MOLDAU UKRAINE BELARUS RUSSLAND TÜRKEI MALTA ZYPERN MONACO ANDORRA LIECHTENSTEIN VATIKAN GROẞBRITANNIEN NORDMAZEDONIEN
+Hauptstadt in Europa:BERLIN PARIS ROM MADRID LISSABON WARSCHAU BERN WIEN BRÜSSEL AMSTERDAM LUXEMBURG KOPENHAGEN STOCKHOLM OSLO HELSINKI REYKJAVIK DUBLIN LONDON TALLINN RIGA VILNIUS PRAG BRATISLAVA LJUBLJANA BUDAPEST ZAGREB BELGRAD SARAJEVO PODGORICA PRISTINA TIRANA ATHEN SOFIA BUKAREST CHISINAU KIEW MINSK MOSKAU VALLETTA NIKOSIA MONACO VADUZ SKOPJE
+Obst:APFEL BIRNE KIRSCHE PFLAUME PFIRSICH APRIKOSE BANANE ORANGE ZITRONE LIMETTE MANDARINE CLEMENTINE ANANAS MANGO KIWI MELONE TRAUBE WEINTRAUBE ERDBEERE HIMBEERE BROMBEERE HEIDELBEERE BLAUBEERE JOHANNISBEERE STACHELBEERE FEIGE DATTEL PAPAYA QUITTE NEKTARINE GRAPEFRUIT POMELO GRANATAPFEL LITSCHI MIRABELLE ZWETSCHGE MARACUJA KAKI KUMQUAT PREISELBEERE BEERE PHYSALIS MARILLE APFELSINE
+Gemüse:KAROTTE MÖHRE GURKE TOMATE KARTOFFEL ZWIEBEL LAUCH PORREE SELLERIE SPINAT KOHL BROKKOLI BLUMENKOHL ROSENKOHL WIRSING GRÜNKOHL ROTKOHL KOHLRABI RADIESCHEN RETTICH RÜBE PAPRIKA AUBERGINE ZUCCHINI KÜRBIS ERBSE BOHNE MAIS SALAT SPARGEL FENCHEL ARTISCHOCKE MANGOLD PASTINAKE BETE KNOBLAUCH LINSE CHICOREE RUCOLA OKRA CHILI PILZ AVOCADO
+Baum:EICHE BUCHE BIRKE TANNE FICHTE KIEFER LÄRCHE AHORN LINDE ESCHE ERLE WEIDE PAPPEL ULME KASTANIE WALNUSS EIBE ZEDER PALME PLATANE ROBINIE APFELBAUM KIRSCHBAUM ZYPRESSE MAMMUTBAUM ESPE GINKGO EUKALYPTUS AKAZIE HASEL BIRNBAUM
+Körperteil:KOPF HAND FUẞ ARM BEIN AUGE OHR NASE MUND HALS RÜCKEN BAUCH BRUST KNIE FINGER ZEH DAUMEN ELLBOGEN ELLENBOGEN SCHULTER HÜFTE STIRN KINN WANGE BACKE LIPPE ZUNGE ZAHN HAAR NACKEN FERSE WADE PO NABEL HERZ LUNGE LEBER NIERE MAGEN DARM GEHIRN HIRN MUSKEL KNOCHEN RIPPE HAUT NAGEL WIMPER BRAUE UNTERARM OBERARM GELENK FAUST SOHLE GESICHT KIEFER SCHLÄFE GESÄẞ OBERSCHENKEL UNTERSCHENKEL HANDGELENK KNÖCHEL ACHSEL TAILLE
+Instrument:KLAVIER GEIGE GITARRE FLÖTE TROMPETE POSAUNE TUBA HORN CELLO BRATSCHE KONTRABASS BASS HARFE TROMMEL SCHLAGZEUG PAUKE OBOE FAGOTT KLARINETTE SAXOPHON SAXOFON ORGEL AKKORDEON MUNDHARMONIKA TRIANGEL XYLOPHON XYLOFON UKULELE BANJO MANDOLINE LAUTE ZITHER VIOLINE VIOLA FLÜGEL KEYBOARD CEMBALO DUDELSACK BLOCKFLÖTE QUERFLÖTE SITAR LYRA RASSEL GONG BECKEN
+Säugetier:HUND KATZE PFERD KUH SCHWEIN SCHAF ZIEGE ESEL MAUS RATTE HAMSTER HASE KANINCHEN IGEL FUCHS WOLF BÄR LUCHS DACHS MARDER REH HIRSCH ELCH WILDSCHWEIN BIBER OTTER MAULWURF FLEDERMAUS LÖWE TIGER LEOPARD GEPARD PUMA JAGUAR PANTHER ELEFANT NASHORN NILPFERD GIRAFFE ZEBRA ANTILOPE GAZELLE BÜFFEL BISON KAMEL DROMEDAR LAMA ALPAKA AFFE GORILLA SCHIMPANSE ORANG-UTAN PAVIAN KÄNGURU KOALA WOMBAT PANDA WASCHBÄR STINKTIER FAULTIER AMEISENBÄR GÜRTELTIER WAL DELFIN DELPHIN ORCA ROBBE SEEHUND WALROSS HYÄNE SCHAKAL KOJOTE MENSCH RIND OCHSE STIER BULLE KALB LAMM FOHLEN KATER HENGST STUTE MAULTIER YAK GNU LEMUR TAPIR ERDMÄNNCHEN EICHHÖRNCHEN MURMELTIER ILTIS WIESEL HERMELIN NERZ SAU EBER FERKEL
+Vogel:AMSEL DROSSEL FINK STAR MEISE SPATZ SPERLING TAUBE KRÄHE RABE ELSTER ADLER FALKE BUSSARD HABICHT MILAN EULE UHU KAUZ GEIER STORCH REIHER KRANICH SCHWAN GANS ENTE HUHN HAHN HENNE PUTE TRUTHAHN PFAU FASAN MÖWE PINGUIN STRAUẞ EMU PAPAGEI WELLENSITTICH KANARIENVOGEL KOLIBRI SPECHT KUCKUCK LERCHE NACHTIGALL SCHWALBE ROTKEHLCHEN ZAUNKÖNIG FLAMINGO PELIKAN KAKADU ARA TUKAN EISVOGEL ALBATROS DOHLE HÄHER KIEBITZ ZEISIG STIEGLITZ WACHTEL REBHUHN KIWI KÜKEN
+Kleidung:HEMD HOSE JACKE MANTEL ROCK KLEID BLUSE PULLOVER PULLI SOCKE SCHUH STIEFEL HUT MÜTZE SCHAL HANDSCHUH GÜRTEL KRAWATTE FLIEGE ANZUG WESTE BIKINI BADEHOSE UNTERHOSE STRUMPF STRUMPFHOSE JEANS SHORTS SHIRT TOP SANDALE KAPPE FRACK SMOKING PYJAMA SCHLAFANZUG KAPUZE LATZHOSE LEDERHOSE DIRNDL ROBE KITTEL PONCHO SAKKO BH SLIP TUCH PARKA BADEANZUG KOSTÜM SCHÜRZE
+Möbel:TISCH STUHL SCHRANK BETT SOFA SESSEL REGAL KOMMODE HOCKER BANK COUCH VITRINE TRUHE LIEGE SCHREIBTISCH NACHTTISCH KLEIDERSCHRANK GARDEROBE ANRICHTE SEKRETÄR SCHEMEL WIEGE BÜCHERREGAL BÜFETT ESSTISCH PULT DIWAN OTTOMANE FUTON HOCHBETT
+Verwandte Person:MUTTER VATER SOHN TOCHTER BRUDER SCHWESTER ONKEL TANTE NEFFE NICHTE OMA OPA ENKEL ENKELIN COUSIN COUSINE KUSINE VETTER MAMA PAPA SCHWAGER SCHWÄGERIN GROẞMUTTER GROẞVATER URGROẞMUTTER URGROẞVATER UROMA UROPA SCHWIEGERMUTTER SCHWIEGERVATER SCHWIEGERSOHN KIND BASE URENKEL ZWILLING STIEFMUTTER STIEFVATER
+Beruf:ARZT ÄRZTIN LEHRER LEHRERIN BÄCKER METZGER KOCH KÖCHIN KELLNER POLIZIST PILOT MALER MAURER TISCHLER SCHREINER ELEKTRIKER KLEMPNER GÄRTNER BAUER LANDWIRT FRISEUR SCHNEIDER SCHUSTER RICHTER ANWALT NOTAR INGENIEUR ARCHITEKT JOURNALIST AUTOR SCHAUSPIELER SÄNGER MUSIKER TÄNZER PFLEGER HEBAMME APOTHEKER ZAHNARZT TIERARZT OPTIKER VERKÄUFER BUCHHALTER INFORMATIKER PROGRAMMIERER MECHANIKER SCHLOSSER SCHMIED MÜLLER JÄGER FÖRSTER FISCHER KAPITÄN MATROSE SOLDAT PFARRER PRIESTER ERZIEHER ERZIEHERIN TRAINER REGISSEUR FOTOGRAF DESIGNER MODEL MANAGER SEKRETÄRIN IMKER WINZER BRAUER GLASER DACHDECKER ZIMMERMANN SCHORNSTEINFEGER CHEMIKER PHYSIKER BIOLOGE POSTBOTE BIBLIOTHEKAR DOLMETSCHER ÜBERSETZER MAKLER BANKER STEWARDESS KASSIERER WIRT SETZER DRUCKER
+Werkzeug:HAMMER ZANGE SÄGE BOHRER BOHRMASCHINE FEILE HOBEL MEIẞEL AXT BEIL SCHAUFEL SPATEN HARKE RECHEN HACKE SCHRAUBENZIEHER SCHRAUBENDREHER SCHRAUBENSCHLÜSSEL MESSER SCHERE KELLE PINSEL SPACHTEL ZOLLSTOCK WASSERWAAGE AMBOSS LÖTKOLBEN CUTTER NADEL RASPEL STEMMEISEN KREISSÄGE STICHSÄGE LOT SENSE SICHEL PICKEL BRECHEISEN AHLE
+Getränk:WASSER KAFFEE TEE MILCH SAFT BIER WEIN SEKT COLA LIMO LIMONADE KAKAO SCHNAPS RUM WODKA WHISKY WHISKEY GIN LIKÖR APFELSAFT ORANGENSAFT ESPRESSO CAPPUCCINO SPRUDEL SMOOTHIE GLÜHWEIN PUNSCH CHAMPAGNER RADLER ALSTER SCHORLE APFELSCHORLE MOST COCKTAIL TEQUILA EISTEE MOKKA GROG BOWLE TONIC MATE ROTWEIN WEISSWEIN WEIẞWEIN ROSE MET CIDER ABSINTH KEFIR
+Blume:ROSE TULPE NELKE LILIE NARZISSE KROKUS SONNENBLUME MARGERITE GÄNSEBLÜMCHEN VEILCHEN ORCHIDEE DAHLIE ASTER CHRYSANTHEME GERBERA HYAZINTHE IRIS MOHN MAIGLÖCKCHEN SCHNEEGLÖCKCHEN LÖWENZAHN PRIMEL GERANIE PETUNIE HORTENSIE ANEMONE LAVENDEL LUPINE KORNBLUME GLOCKENBLUME OSTERGLOCKE PFINGSTROSE KAMILLE EDELWEIẞ ENZIAN RINGELBLUME CALLA BEGONIE FUCHSIE AKELEI DISTEL FLIEDER KAMELIE MALVE RANUNKEL`.split("\n").map(l=>{const[a,b]=l.split(":");return[a,b.replace(/-/g,"").split(" ")]}));
+const NAMES=Object.keys(CAT);
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const count=ws=>{const c={};for(const w of ws)for(const l of w)c[l]=(c[l]||0)+1;return c};
+const fits=(w,c)=>{const n=count([w]);for(const l in n)if(n[l]>(c[l]||0))return false;return true};
+const minus=(c,w)=>{const r={...c};for(const l of w)r[l]--;return r};
+function solve(cats,c,limit=1){const out=[];
+ const dfs=(rest,c,got)=>{if(out.length>=limit)return;if(!rest.length){out.push(got);return}
+  let best=null;for(const k of rest){const f=CAT[k].filter(w=>fits(w,c));if(!f.length)return;if(!best||f.length<best[1].length)best=[k,f]}
+  for(const w of best[1])dfs(rest.filter(k=>k!=best[0]),minus(c,w),{...got,[best[0]]:w})};
+ dfs(cats,c,{});return out}
+function make(seed,n,spare){const r=rng(seed),pick=a=>a[Math.floor(r()*a.length)],cats=[];
+ while(cats.length<n){const k=pick(NAMES);if(!cats.includes(k))cats.push(k)}
+ const ws=cats.map(k=>{let w;do w=pick(CAT[k]);while(w.length>9||/[QXYẞ]/.test(w));return w}),c=count(ws);
+ for(let i=0;i<spare;i++){const l="EEENNRIAASTLDUOHK"[Math.floor(r()*17)];c[l]=(c[l]||0)+1}
+ return{cats,c}}
+function trap(p){let all=0,dead=0;for(const k of p.cats)for(const w of CAT[k])if(fits(w,p.c)){all++;if(!solve(p.cats.filter(x=>x!=k),minus(p.c,w)).length)dead++}return{all,dead,sol:solve(p.cats,p.c,200).length}}
+const PAGES=[[27,3,3],[1012,4,3],[2002,4,2],[3063,5,2],[4022,5,2],[5202,6,2]];
+/*END*/
+</script>
+<script>{
+const $=i=>document.getElementById(i),KEY="letzte-zeile-v1",AB=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜẞ"];
+let pg=0,seed=0,P,L,at=0,done={};
+try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+function fresh(){for(;;){seed=Math.floor(Math.random()*1e9);const q=make(seed,5,2),t=trap(q);if(t.sol>1&&t.sol<60&&t.dead>4)return q}}
+function load(i,sd,txt){pg=i;if(i<PAGES.length)P=make(...PAGES[i]);else if(sd){seed=sd;P=make(sd,5,2)}else P=fresh();
+ L=P.cats.map((k,j)=>({k,t:txt?.[j]?.t||"",ok:!!txt?.[j]?.ok}));at=Math.max(0,L.findIndex(l=>!l.ok));say(i<PAGES.length?`Seite ${i+1}: ${L.length} Zeilen.`:"Frisch gemischte Seite mit 5 Zeilen.");ui()}
+const say=t=>$("say").textContent=t;
+const left=(f=()=>1)=>{const c={...P.c};for(const l of L)if(f(l))for(const x of l.t)c[x]--;return c};
+const won=()=>L.every(l=>l.ok);
+function ui(){const c=left();
+ $("nav").innerHTML=PAGES.map((_,i)=>`<button data-i="${i}" class="${done[i]?"done":""}" aria-current="${i==pg}" aria-label="Seite ${i+1}">${i+1}</button>`).join("")+`<button data-i="${PAGES.length}" aria-current="${pg==PAGES.length}">Neu mischen</button>`;
+ $("page").innerHTML=L.map((l,i)=>`<button class="line ${l.ok?"ok":""}" data-i="${i}" aria-current="${i==at&&!won()}"><small>${l.k}${l.ok?", gesetzt":""}</small><span>${l.t}</span></button>`).join("");
+ $("case").innerHTML=AB.map(a=>`<button data-l="${a}" aria-label="${a}, noch ${c[a]||0}" ${c[a]>0?"":"disabled"}>${a}<i>${c[a]||0}</i></button>`).join("")}
+function add(a){if(won())return;const l=L[at];if(l.ok)return say("Diese Zeile ist gesetzt. Mit „Löschen“ öffnest du sie wieder.");if(!(left()[a]>0))return say(P.c[a]?`Kein ${a} mehr im Kasten.`:`Auf dieser Seite gibt es kein ${a}.`);l.t+=a;ui()}
+function back(){const l=L[at];if(l.ok)l.ok=false;l.t=l.t.slice(0,-1);ui()}
+function put(){if(won())return;const l=L[at];if(!l.t||l.ok)return;
+ if(!CAT[l.k].includes(l.t)){say(`${l.t} steht für „${l.k}“ nicht in der Liste.`);const e=$("page").children[at];e.classList.remove("bad");void e.offsetWidth;e.classList.add("bad");return}
+ l.ok=true;
+ if(won()){done[pg]=1;try{localStorage.setItem(KEY,JSON.stringify(done))}catch{}const r=Object.values(left()).reduce((a,b)=>a+b,0);say(`Seite fertig gesetzt, ${r} ${r==1?"Letter":"Lettern"} übrig. ${pg<PAGES.length-1?"Weiter mit Seite "+(pg+2)+".":"Mit „Neu mischen“ geht es weiter."}`)}
+ else{say(`${l.t} ist gesetzt.`);at=L.findIndex(x=>!x.ok)}ui()}
+const rest=()=>solve(L.filter(l=>!l.ok).map(l=>l.k),left(l=>l.ok),100);
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b)load(+b.dataset.i)};
+$("page").onclick=e=>{const b=e.target.closest("button");if(b){at=+b.dataset.i;ui();$("page").children[at].focus()}};
+$("case").onclick=e=>{const b=e.target.closest("button");if(b)add(b.dataset.l)};
+$("set").onclick=put;$("back").onclick=back;$("clear").onclick=()=>{L[at].t="";L[at].ok=false;ui()};
+$("reset").onclick=()=>{L.forEach(l=>{l.t="";l.ok=false});at=0;say("Alle Lettern liegen wieder im Kasten.");ui()};
+$("check").onclick=()=>{if(won())return;const n=rest().length;say(n?`Ja, mit den gesetzten Zeilen gibt es noch ${n>=100?"über 99":n} ${n==1?"Lösung":"Lösungen"}.`:"Nein, so geht es nicht mehr auf. Eine gesetzte Zeile muss wieder raus.")};
+$("tip").onclick=()=>{if(won())return;const r=rest()[0];if(!r)return say("Kein Tipp möglich: So geht es nicht mehr auf. Öffne zuerst eine gesetzte Zeile.");const l=L[at].ok?L.find(x=>!x.ok):L[at],w=r[l.k];say(`${l.k}: Ein passendes Wort beginnt mit ${w[0]} und hat ${w.length} Buchstaben.`)};
+addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+ if(k=="Enter"){if(e.target.tagName=="BUTTON"&&!e.target.closest("#page,#case"))return;e.preventDefault();put()}
+ else if(k=="Backspace"){e.preventDefault();back()}
+ else if(k=="ArrowDown"||k=="ArrowUp"){e.preventDefault();at=(at+(k=="ArrowDown"?1:L.length-1))%L.length;ui()}
+ else{const a=k=="ß"?"ẞ":k.toUpperCase();if(k.length==1&&AB.includes(a))add(a)}});
+const start=d=>{d=d||{};load(d.pg||0,d.seed,d.L)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({pg,seed,L}));hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>

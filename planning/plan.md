@@ -2,11 +2,13 @@
 
 ## Goal
 
-<What is the game about, for whom, and what makes it fun? 2–3 sentences.>
+A word game for people who like crosswords and word puzzles. Every topic needs a word, and all words share one small stock of letters. The fun is in planning ahead: the first word that comes to mind is often the one that ruins the last line.
 
 ## Decisions
 
-- **<Topic>:** <decision and reason>
+- **Fixed word lists per topic:** the game can only judge words it knows, and with fixed lists it can also tell whether a page can still be finished.
+- **Every page has a solution:** pages are made from a hidden solution plus a few spare letters.
+- **Difficulty:** measured as the share of possible first words that lead to a dead end, from about a third on the first page to about three quarters on the last.
 
 ## Phase index
 
