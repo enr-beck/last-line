@@ -19,15 +19,17 @@ Out of scope: daily page, own server, sound.
 
 ## Work packages
 
-- [ ] GitHub Pages switched on (Settings → Pages, only Enrico can do this) and the first build published
+- [x] GitHub Pages switched on (Settings → Pages, only Enrico can do this) and the first build published
 - [x] Half finished pages: `resume` and `toDraft` in `src/rules.ts`, saved in `src/game.ts`
 - [x] Report a missing word: `sendReport` in `src/game.ts`
+- [x] Pages 1 to 3 with more solutions, more words for five topics
 - [ ] Round on a real phone
 - [ ] Invitation for testers
 
 ## Status log
 
 - 2026-12-30: Phase created. Half finished pages are kept, missing words can be reported.
+- 2026-12-30: Published on GitHub Pages. Enrico found 8 solutions on page 2 too few. Spare letters matter more than words: 2 of them give about 13 solutions on a page with four lines, 4 give about 48. Pages 1 to 3 were drawn again with 4 or 5.
 
 ## Open items
 

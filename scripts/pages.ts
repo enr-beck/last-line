@@ -4,11 +4,12 @@ import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
 import { makePage, measure, solve } from '../src/rules.ts';
 import { type Topic, WORDS } from '../src/words/index.ts';
 
-/* dead: share of first words that lead to a dead end. first: how many words there should be to try. */
+/* dead: share of first words that lead to a dead end. first: how many words there should be to try.
+   The first three are generous, so that the first words that come to mind often work out. */
 const WANTED = [
-  { lines: 3, spare: 3, dead: 0.33, first: 15, solutions: [8, 60] },
-  { lines: 4, spare: 3, dead: 0.45, first: 25, solutions: [8, 60] },
-  { lines: 4, spare: 2, dead: 0.55, first: 25, solutions: [6, 50] },
+  { lines: 3, spare: 5, dead: 0.2, first: 15, solutions: [25, 99] },
+  { lines: 4, spare: 5, dead: 0.32, first: 25, solutions: [25, 99] },
+  { lines: 4, spare: 4, dead: 0.45, first: 25, solutions: [25, 99] },
   { lines: 5, spare: 2, dead: 0.63, first: 35, solutions: [6, 50] },
   { lines: 5, spare: 2, dead: 0.7, first: 35, solutions: [4, 40] },
   { lines: 6, spare: 2, dead: 0.76, first: 45, solutions: [4, 40] },

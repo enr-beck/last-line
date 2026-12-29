@@ -2,6 +2,16 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.4] - 2026-12-29 23:39 UTC - Mehr Luft am Anfang
+
+### Neu
+
+- Das Spiel kennt viel mehr Wörter für Möbel, Obst, Gemüse, Bäume und Werkzeug.
+
+### Geändert
+
+- Die Seiten 1 bis 3 sind neu und lassen dir mehr Lettern übrig, damit mehr deiner Ideen aufgehen. Du kannst sie noch einmal setzen.
+
 ## [0.1.3] - 2026-12-29 23:20 UTC - Fehlt ein Wort?
 
 ### Neu

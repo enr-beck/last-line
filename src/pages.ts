@@ -13,19 +13,19 @@ export interface FixedPage {
 export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
   de: [
     {
-      id: 'de-1',
-      topics: ['mammal', 'number', 'instrument'],
-      letters: 'AAABFILMMNORSSTUUWZÖ',
+      id: 'de-7',
+      topics: ['furniture', 'capital', 'instrument'],
+      letters: 'AAAAABCEEGHIIKKMNOOORRSTTTT',
     },
     {
-      id: 'de-2',
-      topics: ['number', 'fruit', 'furniture', 'capital'],
-      letters: 'AACDEEEEEEFHHKLLLNOOPRSSSTTUV',
+      id: 'de-8',
+      topics: ['colour', 'bird', 'vegetable', 'number'],
+      letters: 'ADDDDEEEGHIIKKKLNNOOOOORRSV',
     },
     {
-      id: 'de-3',
-      topics: ['planet', 'drink', 'body', 'furniture'],
-      letters: 'AABEEEFGIKNNNORRSSTUV',
+      id: 'de-9',
+      topics: ['country', 'clothes', 'tool', 'weekday'],
+      letters: 'AAAABCDEEEEEFGGHIIKLMNRRRRSSTTTZÄÄ',
     },
     {
       id: 'de-4',
@@ -45,19 +45,19 @@ export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
   ],
   en: [
     {
-      id: 'en-1',
-      topics: ['month', 'fruit', 'colour'],
-      letters: 'ABEEEELLMMNNOOPPRRRTUV',
+      id: 'en-7',
+      topics: ['number', 'colour', 'drink'],
+      letters: 'ACCDEEEHLNOPPPPRSSSSTTTVW',
     },
     {
-      id: 'en-2',
-      topics: ['relative', 'planet', 'instrument', 'drink'],
-      letters: 'AAAABCEEGHIILNNPPSTUUVV',
+      id: 'en-8',
+      topics: ['relative', 'body', 'furniture', 'country'],
+      letters: 'AABCDEEEEEGGILLNNNRRRSTVY',
     },
     {
-      id: 'en-3',
-      topics: ['instrument', 'vegetable', 'bird', 'body'],
-      letters: 'ACEEEFGIIKLMNNORRRRRTTTU',
+      id: 'en-9',
+      topics: ['capital', 'weekday', 'flower', 'fruit'],
+      letters: 'AAAAAADDDEEEEGGHIILLLMNNOORRRSTTVWY',
     },
     {
       id: 'en-4',
