@@ -39,6 +39,9 @@ const en: Texts = {
     unknown: (word, topic) => `${word} is not in the list for “${topic}”.`,
     wordSet: (word) => `${word} is set.`,
     solved: (left) => `The page is set, with ${left} ${left === 1 ? 'letter' : 'letters'} left.`,
+    report: 'Report word',
+    reportText: (word, topic) => `Missing word in “Last Line” (English): ${word}, topic “${topic}”`,
+    reportCopied: 'The report is copied. Send it to the person who gave you the game.',
     restarted: 'All letters are back in the type case.',
     works: (n, limit) =>
       n === 1

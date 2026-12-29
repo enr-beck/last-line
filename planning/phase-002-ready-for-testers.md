@@ -21,13 +21,13 @@ Out of scope: daily page, own server, sound.
 
 - [ ] GitHub Pages switched on (Settings → Pages, only Enrico can do this) and the first build published
 - [x] Half finished pages: `resume` and `toDraft` in `src/rules.ts`, saved in `src/game.ts`
-- [ ] Report a missing word
+- [x] Report a missing word: `sendReport` in `src/game.ts`
 - [ ] Round on a real phone
 - [ ] Invitation for testers
 
 ## Status log
 
-- 2026-12-30: Phase created. Half finished pages are kept.
+- 2026-12-30: Phase created. Half finished pages are kept, missing words can be reported.
 
 ## Open items
 

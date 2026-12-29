@@ -39,6 +39,10 @@ const de = {
     wordSet: (word: string) => `${word} ist gesetzt.`,
     solved: (left: number) =>
       `Seite fertig gesetzt, ${left} ${left === 1 ? 'Letter' : 'Lettern'} übrig.`,
+    report: 'Wort melden',
+    reportText: (word: string, topic: string) =>
+      `Fehlendes Wort in „Letzte Zeile“ (Deutsch): ${word}, Thema „${topic}“`,
+    reportCopied: 'Die Meldung ist kopiert. Schick sie an die Person, von der du das Spiel hast.',
     restarted: 'Alle Lettern liegen wieder im Kasten.',
     /* A limit instead of the number means that there are even more. */
     works: (n: number, limit: number) =>
