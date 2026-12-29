@@ -2,6 +2,12 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.3] - 2026-12-29 23:20 UTC - Fehlt ein Wort?
+
+### Neu
+
+- Kennt das Spiel ein Wort nicht, bereitet „Wort melden“ eine Nachricht vor, die du verschicken kannst.
+
 ## [0.1.2] - 2026-12-29 23:18 UTC - Nichts geht verloren
 
 ### Neu

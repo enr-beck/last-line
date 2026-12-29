@@ -264,6 +264,39 @@ test('goes on with a shuffled page, until another one is begun', async ({ page }
   await expect(page.locator('#play')).toHaveText(de.start.play);
 });
 
+for (const way of ['share', 'copy'] as const)
+  test(`a missing word can be reported, ${way}`, async ({ page }) => {
+    await page.addInitScript((shares) => {
+      const keep = (text?: string) => {
+        document.body.dataset.sent = text;
+        return Promise.resolve();
+      };
+      const share = shares ? (data: ShareData) => keep(data.text) : undefined;
+      Object.defineProperty(navigator, 'share', { value: share });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: keep } });
+    }, way === 'share');
+    await page.goto('./');
+    await page.locator('#play').click();
+    const report = page.locator('#report');
+    await expect(report).toBeHidden();
+    await type(page, 'ZA');
+    await page.keyboard.press('Enter');
+    await expect(report).toBeVisible();
+    await expectToFit(page);
+    await expectLinesAndCaseTogether(page);
+    await report.click();
+    const topic = de.topics[PAGES.de[0]!.topics[0]!];
+    await expect(page.locator('body')).toHaveAttribute(
+      'data-sent',
+      de.game.reportText('ZA', topic),
+    );
+    await expect(message(page)).toHaveText(
+      way === 'share' ? de.game.unknown('ZA', topic) : de.game.reportCopied,
+    );
+    await page.keyboard.press('Backspace');
+    await expect(report).toBeHidden();
+  });
+
 test('starts in the language of the browser and remembers another one', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('h1')).toHaveText(de.title);

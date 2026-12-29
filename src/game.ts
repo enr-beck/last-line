@@ -31,6 +31,9 @@ let round: Round;
 /* The number of the fixed page, null on a shuffled one */
 let index: number | null = null;
 
+/* The report for the word that was just refused, until anything changes */
+let report = '';
+
 const words = () => WORDS[language];
 const fixedPage = ({ topics, letters }: FixedPage): Page => ({ topics, stock: count([letters]) });
 const pageId = () => (index === null ? null : (PAGES[language][index]?.id ?? null));
@@ -112,6 +115,8 @@ function build() {
 }
 
 function draw() {
+  report = '';
+  $('report').hidden = true;
   const solved = isSolved(round);
   round.lines.forEach(({ topic, text, set }, i) => {
     const button = lineButton(i);
@@ -224,6 +229,8 @@ function set() {
   const after = setLine(words(), round);
   if (!after) {
     say(texts.game.unknown(line.text, texts.topics[line.topic]));
+    report = texts.game.reportText(line.text, texts.topics[line.topic]);
+    $('report').hidden = false;
     const button = lineButton(round.active);
     button?.classList.remove('wrong');
     /* Asking for the size starts the animation again if it is still running. */
@@ -239,6 +246,25 @@ function set() {
   } else say(texts.game.wordSet(line.text));
   changed();
   if (isSolved(round)) $('next').focus({ preventScroll: true });
+}
+
+/* Opens the share menu of the device. Without one the report is copied, and without that it is shown. */
+async function sendReport() {
+  const text = report;
+  if (typeof navigator.share === 'function')
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      /* Closing the menu is fine */
+      if (e instanceof DOMException && e.name === 'AbortError') return;
+    }
+  try {
+    await navigator.clipboard.writeText(text);
+    say(texts.game.reportCopied);
+  } catch {
+    say(text);
+  }
 }
 
 function check() {
@@ -288,6 +314,7 @@ function onKey(e: KeyboardEvent) {
 export function prepareGame() {
   addEventListener('keydown', onKey);
   $('next').onclick = next;
+  $('report').onclick = () => void sendReport();
   const actions = { set, delete: deleteLetter, check, hint, clear, restart };
   for (const [id, action] of Object.entries(actions))
     $(id).onclick = () => {
