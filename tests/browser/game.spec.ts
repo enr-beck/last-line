@@ -202,6 +202,68 @@ test('remembers solved pages for each language, and ignores broken data', async 
   await expectSolved('de', 0);
 });
 
+test('goes on with a page that is not finished', async ({ page }) => {
+  const [first, second] = solutionOf('de', 2) as [string, string];
+  await page.goto('./');
+  await expect(page.locator('#play')).toHaveText(de.start.play);
+  await page.locator('#sheets button').nth(2).click();
+  await type(page, first);
+  await page.keyboard.press('Enter');
+  await type(page, second.charAt(0));
+  await page.reload();
+
+  await expect(page.locator('#play')).toHaveText(de.start.resume);
+  await expect(page.locator('#sheets .begun')).toHaveAttribute(
+    'aria-label',
+    de.start.page(3, 'begun'),
+  );
+  await expectToFit(page);
+  await page.locator('#play').click();
+  await expect(page.locator('#sheet')).toHaveText(de.game.page(3));
+  await expect(message(page)).toHaveText(de.game.resumed);
+  await expect(word(page, 0)).toHaveText(first);
+  await expect(line(page, 0)).toContainText(de.game.isSet);
+  await expect(word(page, 1)).toHaveText(second.charAt(0));
+  await expect(line(page, 1)).toHaveAttribute('aria-current', 'true');
+  await expectLinesAndCaseTogether(page);
+
+  /* The other language has its own pages, and starting over forgets the lines. */
+  await page.locator('#home').click();
+  await page.locator('#language').selectOption('en');
+  await expect(page.locator('#play')).toHaveText(en.start.play);
+  await page.locator('#language').selectOption('de');
+  await page.locator('#play').click();
+  await page.locator('#restart').click();
+  await page.locator('#home').click();
+  await expect(page.locator('#play')).toHaveText(de.start.play);
+});
+
+test('goes on with a shuffled page, until another one is begun', async ({ page }) => {
+  const resume = page.locator('#resume-shuffled');
+  const names = () => page.locator('#lines small').allTextContents();
+  const enabled = page.locator('#case button[aria-disabled="false"]').first();
+  await page.goto('./');
+  await expect(resume).toBeHidden();
+  await page.locator('#shuffle').click();
+  const topics = await names();
+  await enabled.click();
+  const letter = await word(page, 0).textContent();
+  await page.reload();
+  /* Only looking at a new one keeps the old one */
+  await page.locator('#shuffle').click();
+  await page.locator('#home').click();
+  await resume.click();
+  await expect(page.locator('#sheet')).toHaveText(de.game.shuffled);
+  expect(await names()).toEqual(topics);
+  await expect(word(page, 0)).toHaveText(letter!);
+  await page.locator('#home').click();
+
+  await page.evaluate((key) => localStorage.setItem(key, '[{"id":null},7]'), KEY + 'drafts.de');
+  await page.reload();
+  await expect(resume).toBeHidden();
+  await expect(page.locator('#play')).toHaveText(de.start.play);
+});
+
 test('starts in the language of the browser and remembers another one', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('h1')).toHaveText(de.title);

@@ -1,21 +1,24 @@
 /* The game on the page: the lines, the type case, and all input. The rules are in src/rules.ts. */
 import { language, texts } from './i18n.ts';
-import { PAGES } from './pages.ts';
+import { type FixedPage, PAGES } from './pages.ts';
 import {
   add,
   begin,
   clearLine,
   count,
+  draftPage,
   isSolved,
   left,
   type Page,
   refusal,
+  resume,
   type Round,
   select,
   setLine,
   shuffledPage,
   solutions,
   takeBack,
+  toDraft,
 } from './rules.ts';
 import { load, save } from './store.ts';
 import { $, show } from './view.ts';
@@ -29,6 +32,8 @@ let round: Round;
 let index: number | null = null;
 
 const words = () => WORDS[language];
+const fixedPage = ({ topics, letters }: FixedPage): Page => ({ topics, stock: count([letters]) });
+const pageId = () => (index === null ? null : (PAGES[language][index]?.id ?? null));
 const lineButton = (i: number) => $('lines').children[i] as HTMLElement | undefined;
 const say = (text: string) => ($('message').textContent = text);
 
@@ -39,6 +44,34 @@ export function solvedPages(): string[] {
   return Array.isArray(saved)
     ? PAGES[language].map(({ id }) => id).filter((id) => saved.includes(id))
     : [];
+}
+
+/* Pages that are not finished, the last one played first. Broken ones are left out. */
+const draftsKey = () => `drafts.${language}`;
+export function drafts(): { id: string | null; round: Round }[] {
+  const saved = load(draftsKey());
+  if (!Array.isArray(saved)) return [];
+  return (saved as unknown[]).flatMap((draft) => {
+    if (typeof draft !== 'object' || !draft || !('id' in draft)) return [];
+    const { id } = draft;
+    if (id !== null && typeof id !== 'string') return [];
+    const fixed = PAGES[language].find((page) => page.id === id);
+    const page = id === null ? draftPage(words(), draft) : fixed && fixedPage(fixed);
+    const old = page && resume(words(), page, draft);
+    return old ? [{ id, round: old }] : [];
+  });
+}
+
+/* Only after a change, so that a look at a new shuffled page does not replace the old one yet. */
+function remember() {
+  const id = pageId();
+  const others = drafts().filter((draft) => draft.id !== id);
+  const begun = !isSolved(round) && round.lines.some((line) => line.text);
+  const all = begun ? [{ id, round }, ...others] : others;
+  save(
+    draftsKey(),
+    all.map((draft) => toDraft(draft.id, draft.round)),
+  );
 }
 
 /* ---------- Drawing ---------- */
@@ -106,16 +139,21 @@ function draw() {
   for (const id of ['set', 'delete', 'check', 'hint', 'clear']) $(id).hidden = solved;
 }
 
+function changed() {
+  remember();
+  draw();
+}
+
 const focusLine = () => lineButton(round.active)?.focus({ preventScroll: true });
 
 /* ---------- Pages ---------- */
 
 const hasNext = () => index !== null && index < PAGES[language].length - 1;
 
-function open(page: Page, title: string) {
-  round = begin(page);
+function open(start: Round, title: string, resumed = false) {
+  round = start;
   $('sheet').textContent = title;
-  say(texts.game.lines(page.topics.length));
+  say(resumed ? texts.game.resumed : texts.game.lines(round.lines.length));
   build();
   draw();
   show('game');
@@ -126,12 +164,24 @@ export function openPage(i: number) {
   const page = PAGES[language][i];
   if (!page) return;
   index = i;
-  open({ topics: page.topics, stock: count([page.letters]) }, texts.game.page(i + 1));
+  const old = drafts().find(({ id }) => id === page.id)?.round;
+  open(old ?? begin(fixedPage(page)), texts.game.page(i + 1), !!old);
+}
+
+export function resumePage(id: string | null) {
+  if (id !== null) {
+    openPage(PAGES[language].findIndex((page) => page.id === id));
+    return;
+  }
+  const old = drafts().find((draft) => draft.id === null)?.round;
+  if (!old) return;
+  index = null;
+  open(old, texts.game.shuffled, true);
 }
 
 export function shufflePage() {
   index = null;
-  open(shuffledPage(words(), Math.random), texts.game.shuffled);
+  open(begin(shuffledPage(words(), Math.random)), texts.game.shuffled);
 }
 
 function next() {
@@ -142,7 +192,7 @@ function next() {
 function restart() {
   round = begin(round.page);
   say(texts.game.restarted);
-  draw();
+  changed();
 }
 
 /* ---------- Playing ---------- */
@@ -154,18 +204,18 @@ function type(letter: string) {
   else if (reason) say(texts.game[reason](letter));
   else {
     round = add(round, letter);
-    draw();
+    changed();
   }
 }
 
 function deleteLetter() {
   round = takeBack(round);
-  draw();
+  changed();
 }
 
 function clear() {
   round = clearLine(round);
-  draw();
+  changed();
 }
 
 function set() {
@@ -187,7 +237,7 @@ function set() {
     if (page) save(solvedKey(), [...new Set([...solvedPages(), page.id])]);
     say(texts.game.solved(Object.values(left(round)).reduce((sum, n) => sum + n, 0)));
   } else say(texts.game.wordSet(line.text));
-  draw();
+  changed();
   if (isSolved(round)) $('next').focus({ preventScroll: true });
 }
 

@@ -133,6 +133,10 @@ body:has(#game:not([hidden], .solved)) #update {
   content: ' ✓';
 }
 
+#sheets .begun::after {
+  content: ' …';
+}
+
 /* The game */
 #game {
   max-width: 1080px;
