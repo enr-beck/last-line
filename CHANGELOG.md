@@ -2,6 +2,18 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.10] - 2026-12-30 17:01 UTC - Set in type
+
+### Added
+
+- Your letters jump from the type case into the line, and as soon as you set it, the word is printed in red. ([#12](https://github.com/enr-beck/last-line/pull/12))
+- A masterpiece gets a seal. ([#12](https://github.com/enr-beck/last-line/pull/12))
+
+### Changed
+
+- The start screen has a new look: the name of the game is set in type, every page shows what is already printed, and the page of the day is a leaf from a calendar. ([#12](https://github.com/enr-beck/last-line/pull/12))
+- “Play” tells you which page comes next. ([#12](https://github.com/enr-beck/last-line/pull/12))
+
 ## [0.1.9] - 2026-12-30 16:55 UTC - Chapter 2: the blank
 
 <!-- highlight -->

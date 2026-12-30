@@ -29,3 +29,4 @@ One file per phase, created with the skill `new-phase`. Small changes need none.
 | 003 | [phase-003-masterpiece.md](phase-003-masterpiece.md) | Every page has a second goal | done |
 | 004 | [phase-004-daily-page.md](phase-004-daily-page.md) | A new page every day, with a result to share | done |
 | 005 | [phase-005-chapter-blank.md](phase-005-chapter-blank.md) | Chapter 2 with a blank | done |
+| 006 | [phase-006-type-and-print.md](phase-006-type-and-print.md) | The look of a type case and of print | in progress |

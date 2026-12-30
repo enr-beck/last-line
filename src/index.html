@@ -28,33 +28,40 @@
     </div>
 
     <main id="start">
-      <h1 data-t="title"></h1>
-      <p data-t="start.intro"></p>
+      <div id="about">
+        <!-- src/main.ts sets the title from the type case -->
+        <h1 id="title"></h1>
+        <p data-t="start.intro"></p>
+      </div>
       <div id="choices">
-        <button type="button" class="go" id="play"></button>
-        <button type="button" id="daily"></button>
+        <button type="button" class="go" id="play"><b></b><small></small></button>
+        <button type="button" id="daily"><small></small><b></b><small></small></button>
         <button type="button" id="open-calendar" data-t="calendar.title"></button>
       </div>
-      <nav id="chapters" class="turn">
-        <button type="button" id="previous-chapter" data-label="start.previousChapter">‹</button>
-        <h2 id="chapter" aria-live="polite"></h2>
-        <button type="button" id="next-chapter" data-label="start.nextChapter">›</button>
-      </nav>
-      <p id="rule"></p>
-      <p id="progress"></p>
-      <div id="sheets"></div>
-      <button type="button" id="whats-new">
-        <span data-t="changelog.title"></span> <b id="unread" hidden></b>
-      </button>
-      <p>
-        <label for="language" data-t="start.language"></label>
-        <select id="language"></select>
-      </p>
-      <footer>
-        <span id="version"></span>
-        <a data-legal="imprint" target="_blank" rel="noopener"></a>
-        <a data-legal="privacy" target="_blank" rel="noopener"></a>
-      </footer>
+      <div id="shelf">
+        <nav id="chapters" class="turn">
+          <button type="button" id="previous-chapter" data-label="start.previousChapter">‹</button>
+          <h2 id="chapter" aria-live="polite"></h2>
+          <button type="button" id="next-chapter" data-label="start.nextChapter">›</button>
+        </nav>
+        <p id="rule"></p>
+        <p id="progress"></p>
+        <div id="sheets"></div>
+      </div>
+      <div id="more">
+        <button type="button" id="whats-new">
+          <span data-t="changelog.title"></span> <b id="unread" hidden></b>
+        </button>
+        <p>
+          <label for="language" data-t="start.language"></label>
+          <select id="language"></select>
+        </p>
+        <footer>
+          <span id="version"></span>
+          <a data-legal="imprint" target="_blank" rel="noopener"></a>
+          <a data-legal="privacy" target="_blank" rel="noopener"></a>
+        </footer>
+      </div>
     </main>
 
     <main id="game" hidden>

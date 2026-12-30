@@ -2,6 +2,18 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.10] - 2026-12-30 17:01 UTC - In Lettern gesetzt
+
+### Neu
+
+- Deine Lettern springen aus dem Setzkasten in die Zeile, und sobald du sie setzt, wird das Wort rot gedruckt.
+- Ein Meisterstück bekommt ein Siegel.
+
+### Geändert
+
+- Der Startbildschirm sieht neu aus: Der Name des Spiels ist aus Lettern gesetzt, jede Seite zeigt, was schon gedruckt ist, und die Seite des Tages ist ein Kalenderblatt.
+- „Spielen“ sagt dir, welche Seite als Nächstes kommt.
+
 ## [0.1.9] - 2026-12-30 16:55 UTC - Kapitel 2: Das Blindstück
 
 ### Neu

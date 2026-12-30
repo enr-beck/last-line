@@ -1,4 +1,5 @@
 import './calendar.ts';
+import { dayOf } from './daily.ts';
 import {
   bestResults,
   dayName,
@@ -6,6 +7,7 @@ import {
   openDay,
   openIndex,
   openPage,
+  pageNumber,
   pageStates,
   prepareGame,
   resumePage,
@@ -37,6 +39,47 @@ function chapterOf(index: number) {
   return chapters(language).findIndex((pages) => index < (end += pages.length));
 }
 
+/* The title from the letters of the type case. The last letter of the last line has not found its place yet. */
+function drawTitle() {
+  const rows = texts.title.split(' ').map((word) => Array.from(word));
+  const columns = Math.max(...rows.map((letters) => letters.length));
+  $('title').style.setProperty('--columns', String(columns));
+  /* Otherwise, some screen readers spell it. */
+  $('title').setAttribute('aria-label', texts.title);
+  $('title').replaceChildren(
+    ...rows.flatMap((letters, i) => {
+      const row = document.createElement('span');
+      row.append(
+        ...Array.from({ length: columns }, (_, at) => {
+          const place = document.createElement('span');
+          const letter = letters[at];
+          if (!letter) return place;
+          const type = document.createElement('i');
+          type.textContent = letter;
+          place.append(type);
+          return place;
+        }),
+      );
+      return i ? [' ', row] : [row];
+    }),
+  );
+}
+
+/* What "Play" opens */
+function playName() {
+  const [last] = drafts();
+  if (!last) return texts.game.page(nextIndex() + 1);
+  if (last.id === null) return texts.game.shuffled;
+  return dayOf(last.id) ? dayName(last.id) : texts.game.page(pageNumber(last.id));
+}
+
+function fill(id: string, ...parts: string[]) {
+  parts.forEach((part, i) => {
+    const element = $(id).children[i];
+    if (element) element.textContent = part;
+  });
+}
+
 function drawPages() {
   const all = chapters(language);
   const shown = (chapter ??= chapterOf(nextIndex()));
@@ -47,7 +90,7 @@ function drawPages() {
   const best = bestResults();
   const isMaster = (id: string) => !!best.get(id)?.master;
   const begun = drafts().map(({ id }) => id);
-  $('play').textContent = begun.length ? texts.start.resume : texts.start.play;
+  fill('play', begun.length ? texts.start.resume : texts.start.play, playName());
   $('progress').textContent = texts.start.progress(
     solved.length,
     pages.length,
@@ -61,13 +104,19 @@ function drawPages() {
   const stateOf = pageStates();
   const dayState = stateOf(day);
   $('daily').className = dayState;
-  $('daily').textContent = texts.start.daily(dayName(day));
+  const date = dayOf(day);
+  fill(
+    'daily',
+    texts.start.daily,
+    String(date?.getDate() ?? ''),
+    date?.toLocaleDateString(texts.locale, { month: 'long' }) ?? '',
+  );
   $('daily').setAttribute('aria-label', texts.start.dailyState(dayName(day), dayState));
   const buttons = pages.map(({ id }, i) => {
     const button = document.createElement('button');
     button.type = 'button';
     const state = stateOf(id);
-    button.className = state;
+    button.className = `sheet ${state}`;
     button.textContent = String(first + i + 1);
     button.setAttribute('aria-label', texts.start.page(first + i + 1, state));
     button.onclick = () => openPage(first + i);
@@ -94,6 +143,7 @@ function drawPages() {
 function drawStart() {
   $('language', HTMLSelectElement).value = language;
   $('version').textContent = version && texts.start.version(version.slice(0, 4));
+  drawTitle();
   drawPages();
   drawUnread();
 }
