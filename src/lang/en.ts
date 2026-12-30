@@ -12,6 +12,8 @@ const en: Texts = {
     resume: 'Continue',
     resumeShuffled: 'Shuffled page, begun',
     language: 'Language',
+    scheme: 'Style',
+    schemes: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
     progress: (n, all, masterpieces) =>
       `${n} of ${all} pages set` +
       (masterpieces

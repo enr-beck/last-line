@@ -2,6 +2,12 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.11] - 2026-12-30 17:32 UTC - Light or dark
+
+### Added
+
+- On the start screen, you choose between light and dark. “Automatic” follows your device as before. ([#13](https://github.com/enr-beck/last-line/pull/13))
+
 ## [0.1.10] - 2026-12-30 17:01 UTC - Set in type
 
 ### Added

@@ -18,6 +18,7 @@ import {
 import { chosenLanguage, fillLanguageMenu, language, texts, useLanguage } from './i18n.ts';
 import { allPages, chapters } from './pages.ts';
 import { startServiceWorker, version } from './pwa.ts';
+import { prepareSchemeMenu } from './scheme.ts';
 import { $, show } from './view.ts';
 import { drawUnread } from './whats-new.ts';
 
@@ -152,6 +153,7 @@ fillLanguageMenu($('language', HTMLSelectElement), () => {
   chapter = null;
   drawStart();
 });
+prepareSchemeMenu($('scheme', HTMLSelectElement));
 prepareGame();
 /* The page played last if it is not finished, otherwise the next one */
 $('play').onclick = () => {

@@ -10,6 +10,8 @@ const de = {
     resume: 'Weiterspielen',
     resumeShuffled: 'Gemischte Seite, angefangen',
     language: 'Sprache',
+    scheme: 'Stil',
+    schemes: { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel' },
     progress: (n: number, all: number, masterpieces: number) =>
       `${n} von ${all} Seiten gesetzt` +
       (masterpieces
