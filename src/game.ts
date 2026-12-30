@@ -4,13 +4,19 @@ import { type FixedPage, PAGES } from './pages.ts';
 import {
   add,
   begin,
+  type Best,
+  better,
   clearLine,
   count,
   draftPage,
   easiest,
+  goal,
   isSolved,
   left,
+  leftover,
+  masterpieceLeft,
   type Page,
+  readBest,
   refusal,
   resume,
   type Round,
@@ -32,6 +38,9 @@ let round: Round;
 /* The number of the fixed page, null on a shuffled one */
 let index: number | null = null;
 
+/* Letters left over for a masterpiece on this page */
+let target: number | null = null;
+
 /* The report for the word that was just refused, until anything changes */
 let report = '';
 
@@ -48,6 +57,20 @@ export function solvedPages(): string[] {
   return Array.isArray(saved)
     ? PAGES[language].map(({ id }) => id).filter((id) => saved.includes(id))
     : [];
+}
+
+/* The best result on each fixed page. Pages solved before there were masterpieces have none. */
+const bestKey = () => `best.${language}`;
+export function bestResults(): Map<string, Best> {
+  const saved = load(bestKey());
+  const results = new Map<string, Best>();
+  if (typeof saved !== 'object' || !saved) return results;
+  const entries = new Map<string, unknown>(Object.entries(saved));
+  for (const { id } of PAGES[language]) {
+    const best = readBest(entries.get(id));
+    if (best) results.set(id, best);
+  }
+  return results;
 }
 
 /* Pages that are not finished, the last one played first. Broken ones are left out. */
@@ -158,8 +181,12 @@ const hasNext = () => index !== null && index < PAGES[language].length - 1;
 
 function open(start: Round, title: string, resumed = false) {
   round = start;
+  target = goal(words(), round.page);
   $('sheet').textContent = title;
-  say(resumed ? texts.game.resumed : texts.game.lines(round.lines.length));
+  $('goal').textContent = target === null ? '' : texts.game.goal(target);
+  const best = bestResults().get(pageId() ?? '');
+  if (resumed) say(texts.game.resumed);
+  else say(best ? texts.game.best(best.left) : texts.game.lines(round.lines.length));
   build();
   draw();
   show('game');
@@ -241,9 +268,16 @@ function set() {
   }
   round = after;
   if (isSolved(round)) {
-    const page = index === null ? undefined : PAGES[language][index];
-    if (page) save(solvedKey(), [...new Set([...solvedPages(), page.id])]);
-    say(texts.game.solved(Object.values(left(round)).reduce((sum, n) => sum + n, 0)));
+    const n = leftover(round);
+    const master = target !== null && n <= target;
+    const id = pageId();
+    if (id !== null) {
+      save(solvedKey(), [...new Set([...solvedPages(), id])]);
+      const results = bestResults();
+      results.set(id, better(results.get(id), { left: n, master }));
+      save(bestKey(), Object.fromEntries(results));
+    }
+    say(master ? texts.game.masterpiece(n) : texts.game.solved(n));
   } else say(texts.game.wordSet(line.text));
   changed();
   if (isSolved(round)) $('next').focus({ preventScroll: true });
@@ -270,7 +304,8 @@ async function sendReport() {
 
 function check() {
   const n = solutions(words(), round, LIMIT + 1).length;
-  say(n ? texts.game.works(n, LIMIT) : texts.game.deadEnd);
+  if (!n) say(texts.game.deadEnd);
+  else say(texts.game.works(n, LIMIT, masterpieceLeft(words(), round)));
 }
 
 function hint() {

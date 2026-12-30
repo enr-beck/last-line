@@ -2,6 +2,14 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.7] - 2026-12-30 15:50 UTC - Meisterstücke
+
+### Neu
+
+- Jede Seite hat ein zweites Ziel: Lass möglichst wenige Lettern übrig, dann wird sie zum Meisterstück.
+- Der Startbildschirm zeigt deine Meisterstücke, und das Spiel merkt sich dein bestes Ergebnis auf jeder der sechs Seiten.
+- „Geht das noch auf?“ verrät auch, ob noch ein Meisterstück drin ist.
+
 ## [0.1.6] - 2026-12-30 15:41 UTC - Gleichmäßiger ansteigend
 
 ### Geändert

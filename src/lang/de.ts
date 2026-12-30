@@ -10,9 +10,13 @@ const de = {
     resume: 'Weiterspielen',
     resumeShuffled: 'Gemischte Seite, angefangen',
     language: 'Sprache',
-    progress: (n: number, all: number) => `${n} von ${all} Seiten gesetzt`,
-    page: (n: number, state: 'new' | 'begun' | 'solved') =>
-      `Seite ${n}${{ new: '', begun: ', angefangen', solved: ', gesetzt' }[state]}`,
+    progress: (n: number, all: number, masterpieces: number) =>
+      `${n} von ${all} Seiten gesetzt` +
+      (masterpieces
+        ? `, ${masterpieces} ${masterpieces === 1 ? 'Meisterstück' : 'Meisterstücke'}`
+        : ''),
+    page: (n: number, state: 'new' | 'begun' | 'solved' | 'master') =>
+      `Seite ${n}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
     shuffle: 'Neu mischen',
     version: (v: string) => `Version ${v}`,
   },
@@ -21,6 +25,10 @@ const de = {
     page: (n: number) => `Seite ${n}`,
     shuffled: 'Gemischte Seite',
     lines: (n: number) => `${n} Zeilen, ein Setzkasten.`,
+    /* The number of letters left over that makes a masterpiece */
+    goal: (n: number) => (n ? `Meisterstück: höchstens ${n} übrig` : 'Meisterstück: nichts übrig'),
+    best: (left: number) =>
+      `Dein bestes Ergebnis: ${left} ${left === 1 ? 'Letter' : 'Lettern'} übrig.`,
     resumed: 'Weiter, wo du aufgehört hast. Mit „Seite neu“ fängst du von vorn an.',
     typeCase: 'Setzkasten',
     letter: (letter: string, n: number) => `${letter}, noch ${n}`,
@@ -39,16 +47,19 @@ const de = {
     wordSet: (word: string) => `${word} ist gesetzt.`,
     solved: (left: number) =>
       `Seite fertig gesetzt, ${left} ${left === 1 ? 'Letter' : 'Lettern'} übrig.`,
+    masterpiece: (left: number) =>
+      `Ein Meisterstück! ${left ? `Nur ${left} ${left === 1 ? 'Letter' : 'Lettern'}` : 'Keine Letter'} übrig.`,
     report: 'Wort melden',
     reportText: (word: string, topic: string) =>
       `Fehlendes Wort in „Letzte Zeile“ (Deutsch): ${word}, Thema „${topic}“`,
     reportCopied: 'Die Meldung ist kopiert. Schick sie an die Person, von der du das Spiel hast.',
     restarted: 'Alle Lettern liegen wieder im Kasten.',
     /* A limit instead of the number means that there are even more. */
-    works: (n: number, limit: number) =>
-      n === 1
+    works: (n: number, limit: number, masterpiece: boolean) =>
+      (n === 1
         ? 'Ja, mit den gesetzten Zeilen gibt es noch eine Lösung.'
-        : `Ja, mit den gesetzten Zeilen gibt es noch ${n > limit ? `über ${limit}` : n} Lösungen.`,
+        : `Ja, mit den gesetzten Zeilen gibt es noch ${n > limit ? `über ${limit}` : n} Lösungen.`) +
+      (masterpiece ? ' Auch ein Meisterstück ist noch drin.' : ''),
     deadEnd: 'Nein, so geht es nicht mehr auf. Eine gesetzte Zeile muss wieder raus.',
     noHint: 'Kein Tipp möglich: So geht es nicht mehr auf. Öffne zuerst eine gesetzte Zeile.',
     startsWith: (topic: string, letter: string, length: number) =>
@@ -62,6 +73,8 @@ const de = {
       'Mit den Pfeiltasten oder durch Antippen wechselst du die Zeile. „Löschen“ öffnet eine gesetzte Zeile wieder.',
     words:
       'Es zählen die Wörter aus der eingebauten Liste, in der Grundform und ohne Leerzeichen und Bindestriche.',
+    masterpiece:
+      'Ein Meisterstück lässt möglichst wenige Lettern übrig. Wie viele es höchstens sein dürfen, steht oben auf der Seite. Es geht immer mit geläufigen Wörtern.',
   },
   topics: {
     colour: 'Farbe',

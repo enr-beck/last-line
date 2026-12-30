@@ -194,6 +194,53 @@ export function setLine(words: Words, round: Round): Round | null {
   return { ...after, active: open < 0 ? round.active : open };
 }
 
+/* ---------- Masterpiece ---------- */
+
+/* How many letters are left over */
+export const leftover = (round: Round) => Object.values(left(round)).reduce((sum, n) => sum + n, 0);
+
+const fewestLeft = (found: readonly Solution[], stock: Stock) => {
+  const all = Object.values(stock).reduce((sum, n) => sum + n, 0);
+  return Math.min(...found.map((solution) => all - Object.values(solution).join('').length));
+};
+/* Enough for all fixed and shuffled pages */
+const MANY = 1000;
+
+/* A page is a masterpiece with at most this many letters left over: the best that common words allow.
+   Null if they do not solve the page, which only happens with old drafts. */
+export function goal(words: Words, { topics, stock }: Page): number | null {
+  const found = solve(words.common, topics, stock, MANY);
+  return found.length ? fewestLeft(found, stock) : null;
+}
+
+/* Whether the lines that are set still allow a masterpiece */
+export function masterpieceLeft(words: Words, round: Round): boolean {
+  const wanted = goal(words, round.page);
+  if (wanted === null) return false;
+  const used = round.lines.map((line) => (line.set ? line.text : '')).join('');
+  return fewestLeft(solutions(words, round, MANY), without(round.page.stock, used)) <= wanted;
+}
+
+/* The best result on a solved page. master stays true, even if new words later make the goal harder. */
+export interface Best {
+  left: number;
+  master: boolean;
+}
+
+/* Null if the saved data is broken */
+export function readBest(saved: unknown): Best | null {
+  if (!isObject(saved)) return null;
+  const { left: n, master } = saved;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0
+    ? { left: n, master: master === true }
+    : null;
+}
+
+export const better = (old: Best | null | undefined, now: Best): Best => ({
+  left: Math.min(old?.left ?? now.left, now.left),
+  master: now.master || !!old?.master,
+});
+
 /* ---------- Keeping a page that is not finished ---------- */
 
 /* id is the fixed page, or null on a shuffled one, which needs its topics and letters to come back. */
