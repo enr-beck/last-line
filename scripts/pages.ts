@@ -1,21 +1,21 @@
-/* Looks for fixed pages that get more difficult one by one: npm run pages, or npm run pages en.
+/* Looks for fixed pages that get more difficult one by one: npm run pages, or npm run pages en, or npm run pages en 3.
    Always finds the same ones with the same words. What is worth taking goes into src/pages.ts. */
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
 import { makePage, measure, solve } from '../src/rules.ts';
 import { type Topic, WORDS } from '../src/words/index.ts';
 
 /* dead: share of first words that lead to a dead end. first: how many words there should be to try.
-   common: how many solutions have only common words, so that nobody has to know rare ones.
-   The first three are generous, so that the first words that come to mind often work out. */
+   solutions: how many there are. common: how many of them have only common words, so that nobody has to know
+   rare ones. Both get fewer from page to page, without a jump. */
 const WANTED = [
-  { lines: 3, spare: 5, dead: 0.2, first: 15, solutions: [25, 99], common: 10 },
-  { lines: 4, spare: 5, dead: 0.32, first: 25, solutions: [25, 99], common: 10 },
-  { lines: 4, spare: 4, dead: 0.45, first: 25, solutions: [25, 99], common: 10 },
-  { lines: 5, spare: 2, dead: 0.63, first: 35, solutions: [6, 50], common: 4 },
-  { lines: 5, spare: 2, dead: 0.7, first: 35, solutions: [4, 40], common: 4 },
-  { lines: 6, spare: 2, dead: 0.76, first: 45, solutions: [4, 40], common: 4 },
+  { lines: 3, spare: 5, dead: 0.2, first: 15, solutions: [81, 99], common: [41, 60] },
+  { lines: 4, spare: 5, dead: 0.32, first: 25, solutions: [66, 80], common: [32, 40] },
+  { lines: 4, spare: 4, dead: 0.45, first: 25, solutions: [51, 65], common: [25, 31] },
+  { lines: 5, spare: 2, dead: 0.6, first: 35, solutions: [36, 50], common: [18, 24] },
+  { lines: 5, spare: 2, dead: 0.7, first: 35, solutions: [25, 35], common: [13, 17] },
+  { lines: 6, spare: 2, dead: 0.76, first: 45, solutions: [10, 24], common: [6, 12] },
 ] as const;
-const TOLERANCE = 0.02;
+const TOLERANCE = 0.03;
 const PROPOSALS = 4;
 /* Here players can hardly think of a right word that is missing in the list. */
 const CLOSED = new Set<Topic>(
@@ -33,21 +33,23 @@ function randomFrom(seed: number) {
   };
 }
 
-const chosen = process.argv[2];
+const [chosen, number] = process.argv.slice(2);
 for (const language of Object.keys(LANGUAGES) as LanguageId[]) {
   if (chosen && chosen !== language) continue;
   const words = WORDS[language];
   for (const [i, { lines, spare, dead, first, solutions, common }] of WANTED.entries()) {
+    if (number && Number(number) !== i + 1) continue;
     console.log(`\n${language}, page ${i + 1}`);
     for (let seed = i * 1e6, found = 0; found < PROPOSALS; seed++) {
       const page = makePage(words, lines, spare, randomFrom(seed));
       if (page.topics.filter((topic) => CLOSED.has(topic)).length * 2 < lines) continue;
+      /* First, because it is the quickest */
+      const easy = solve(words.common, page.topics, page.stock, common[1] + 1);
+      if (easy.length < common[0] || easy.length > common[1]) continue;
       const result = measure(words, page);
       if (result.first < first) continue;
       if (Math.abs(result.dead / result.first - dead) > TOLERANCE) continue;
       if (result.solutions < solutions[0] || result.solutions > solutions[1]) continue;
-      const easy = solve(words.common, page.topics, page.stock, 200);
-      if (easy.length < common) continue;
       found++;
       const letters = Array.from(words.letters, (x) => x.repeat(page.stock[x] ?? 0)).join('');
       console.log(

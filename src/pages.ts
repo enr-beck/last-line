@@ -1,6 +1,6 @@
 /* The fixed pages, from easy to difficult. Each language has its own, because they only work with its words.
    npm run pages finds new ones. Solved pages are saved under their id, so another page needs a new one,
-   that was never used before: de-1 to de-11 and en-1 to en-11 are taken. */
+   that was never used before: de-1 to de-15 and en-1 to en-16 are taken. */
 import type { LanguageId } from './lang/index.ts';
 import type { Topic } from './words/index.ts';
 
@@ -14,24 +14,24 @@ export interface FixedPage {
 export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
   de: [
     {
-      id: 'de-7',
-      topics: ['furniture', 'capital', 'instrument'],
-      letters: 'AAAAABCEEGHIIKKMNOOORRSTTTT',
+      id: 'de-12',
+      topics: ['colour', 'mammal', 'capital'],
+      letters: 'AABCDEGHILLOPRRSSSTUUU',
     },
     {
-      id: 'de-10',
-      topics: ['planet', 'weekday', 'bird', 'body'],
-      letters: 'AAADEEEGGILLMNNNNNORSSSSTTUUZ',
+      id: 'de-13',
+      topics: ['weekday', 'month', 'body', 'number'],
+      letters: 'AAABDEEEEFGIIIKKMMNNNORRSTUU',
     },
     {
-      id: 'de-9',
-      topics: ['country', 'clothes', 'tool', 'weekday'],
-      letters: 'AAAABCDEEEEEFGGHIIKLMNRRRRSSTTTZÄÄ',
+      id: 'de-14',
+      topics: ['furniture', 'colour', 'body', 'planet'],
+      letters: 'AABCEEEFIIIKLMNNNOPRRSTTTUW',
     },
     {
-      id: 'de-4',
-      topics: ['tool', 'colour', 'weekday', 'country', 'month'],
-      letters: 'AAABBEEEEEGIIIKLMMNNNOORRSSSSTWZZÄ',
+      id: 'de-15',
+      topics: ['job', 'number', 'colour', 'mammal', 'planet'],
+      letters: 'AAABEEEFFGHILNNNNPRRRRRSSTTTTUÄÜ',
     },
     {
       id: 'de-5',
@@ -46,29 +46,29 @@ export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
   ],
   en: [
     {
-      id: 'en-7',
-      topics: ['number', 'colour', 'drink'],
-      letters: 'ACCDEEEHLNOPPPPRSSSSTTTVW',
+      id: 'en-12',
+      topics: ['furniture', 'body', 'number'],
+      letters: 'ABCDEEEEHIIKNRRRSSSTUV',
     },
     {
-      id: 'en-8',
-      topics: ['relative', 'body', 'furniture', 'country'],
-      letters: 'AABCDEEEEEGGILLNNNRRRSTVY',
+      id: 'en-13',
+      topics: ['month', 'planet', 'weekday', 'relative'],
+      letters: 'AAABCDDEEEEIMMNNOPRRRRRRSSSTTUUVYY',
     },
     {
-      id: 'en-10',
-      topics: ['country', 'number', 'mammal', 'furniture'],
-      letters: 'AAABDEEEEFGHHHIKLLLOOOOPPRRRRSTTU',
+      id: 'en-14',
+      topics: ['planet', 'number', 'instrument', 'mammal'],
+      letters: 'AAAAEEGHIIILNNNOPRRSTTUV',
     },
     {
-      id: 'en-11',
-      topics: ['capital', 'planet', 'month', 'clothes', 'tree'],
-      letters: 'AAABDEEEHILLLMNOPPRRSSSTTUVY',
+      id: 'en-15',
+      topics: ['colour', 'month', 'planet', 'clothes', 'fruit'],
+      letters: 'AAABCDEEEEEGHMNOPRRSSTTTTUVY',
     },
     {
-      id: 'en-5',
-      topics: ['number', 'weekday', 'job', 'tree', 'month'],
-      letters: 'AAADEEEGIIILMNNOPRSSSTTTTUUUY',
+      id: 'en-16',
+      topics: ['month', 'country', 'drink', 'colour', 'body'],
+      letters: 'ABBBCEEEEEILMMNNNOOOOPRRRSSTTTTW',
     },
     {
       id: 'en-6',

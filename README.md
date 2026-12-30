@@ -24,7 +24,7 @@ npm run dev
 | `npm run test:browser` | Builds the game and plays it in a browser, on desktop and phone size (once before: `npx playwright install chromium`) |
 | `npm run test:deploy` | Checks publishing on the server, also with Caddy if `CADDY` is the path to it. Needs Linux |
 | `npm run icons` | Draws the app icons again from `scripts/icon.svg` |
-| `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language |
+| `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language, `npm run pages en 3` for one page |
 | `npm run website` | Puts texts and pictures for softcapgames.com into `dist`, after `npm run build` |
 | `npm run format` | Formats the code |
 
@@ -49,7 +49,7 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | `planning/` | Goal and phases, backlog, known problems of the environment |
 | `planning/prototype/` | The first playable version, a single page in German, and the check of its levels |
 
-**Adding words:** add them to their topic in `src/words/`, in capital letters without spaces and hyphens. Words that many players would not think of also go under `uncommon` in the same file: they count, but every page can be solved without them, and hints avoid them. More words make a page easier or more difficult. If `npm test` then reports that the fixed pages no longer get more difficult one by one, or that one has too few solutions with common words, take another page from `npm run pages`, with a new `id`.
+**Adding words:** add them to their topic in `src/words/`, in capital letters without spaces and hyphens. Words that many players would not think of also go under `uncommon` in the same file: they count, but every page can be solved without them, and hints avoid them. More words make a page easier or more difficult. If `npm test` then reports that the fixed pages no longer get more difficult one by one, or that the number of solutions no longer falls from page to page, take another page from `npm run pages`, with a new `id`.
 
 **Adding a language:** copy `src/lang/en.ts`, translate it, add a manifest in `public`, and add the language in `src/lang/index.ts`. It also needs its own words in `src/words/` and its own pages in `src/pages.ts`. The type check and `npm test` report anything missing. “What’s new?” then shows the English changelog.
 
