@@ -12,11 +12,11 @@ A word game for people who like crosswords and word puzzles. Every topic needs a
 
 ## Roadmap
 
-Enrico chose all three on 2026-12-30, for the third one only chapter 2 so far. Each can be played on its own:
+Enrico chose all three on 2026-12-30, for the third one only chapter 2 at first and chapters 3 and 4 later that day. Each can be played on its own:
 
 1. **Masterpiece** → Phase 003: a second goal on every page
 2. **Daily page** → Phase 004
-3. **Chapters** with a rule of their own: chapter 2 → Phase 005, more of them in the backlog
+3. **Chapters** with a rule of their own: chapter 2 → Phase 005, chapters 3 and 4 → Phase 007
 
 ## Phase index
 
@@ -30,3 +30,4 @@ One file per phase, created with the skill `new-phase`. Small changes need none.
 | 004 | [phase-004-daily-page.md](phase-004-daily-page.md) | A new page every day, with a result to share | done |
 | 005 | [phase-005-chapter-blank.md](phase-005-chapter-blank.md) | Chapter 2 with a blank | done |
 | 006 | [phase-006-type-and-print.md](phase-006-type-and-print.md) | The look of a type case and of print | in progress |
+| 007 | [phase-007-chapters-given-letter-and-double.md](phase-007-chapters-given-letter-and-double.md) | Chapter 3 with a given letter, chapter 4 with a topic that comes twice | in progress |

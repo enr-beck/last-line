@@ -2,6 +2,14 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.12] - 2026-12-30 22:33 UTC - Kapitel 3 und 4
+
+### Neu
+
+- Kapitel 3 und 4 mit je sechs neuen Seiten und einer eigenen Regel.
+- Kapitel 3, die Vorgabe: In einer Zeile muss das Wort einen bestimmten Buchstaben an einer bestimmten Stelle haben.
+- Kapitel 4, der Doppelsatz: Ein Thema kommt zweimal vor und braucht zwei verschiedene Wörter.
+
 ## [0.1.11] - 2026-12-30 17:32 UTC - Hell oder dunkel
 
 ### Neu

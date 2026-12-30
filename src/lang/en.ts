@@ -25,7 +25,12 @@ const en: Texts = {
     dailyState: (day, state) =>
       `Page of the day, ${day}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
     chapter: (n) => `Chapter ${n}`,
-    rules: ['', 'The blank: a letter without a face that stands for any other.'],
+    rules: [
+      '',
+      'The blank: a letter without a face that stands for any other.',
+      'The given letter: in one line, one letter is already decided.',
+      'The double: one topic is there twice and needs two different words.',
+    ],
     previousChapter: 'Previous chapter',
     nextChapter: 'Next chapter',
     shuffle: 'Shuffle',
@@ -47,6 +52,11 @@ const en: Texts = {
     blankFree: 'Is a letter missing? Tap it anyway, the blank steps in once.',
     blankUsed: (letter) =>
       `The blank now stands for ${letter}. Delete that letter and it is free again.`,
+    givenRule: 'In one line, a letter is given. Your word must have it in exactly that place.',
+    given: (letter, n) => `Letter ${n} in this line is given: ${letter}.`,
+    place: (letter, n) => `letter ${n} is ${letter}`,
+    twiceRule: 'One topic is there twice. Find two different words for it.',
+    twice: (word) => `${word} is already in the other line. Find a second word.`,
     isSet: 'set',
     set: 'Set line',
     delete: 'Delete',
@@ -92,6 +102,10 @@ const en: Texts = {
       'Words count if they are in the built-in list, in their basic form and without spaces and hyphens. British and American spellings are both right.',
     blank:
       'In chapter 2, there is a blank in the type case. It steps in for one letter that is missing, and is underlined.',
+    given:
+      'In chapter 3, a letter is given in one line. You type it as well, it comes from the type case like all others.',
+    twice:
+      'In chapter 4, one topic is there twice. Both lines need different words, and it does not matter which one is where.',
     masterpiece:
       'A masterpiece leaves as few letters as possible. How many it may be at most is at the top of the page. Common words are always enough.',
   },

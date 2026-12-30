@@ -1,7 +1,7 @@
 /* The game on the page: the lines, the type case, and all input. The rules are in src/rules.ts. */
 import { dailyPage, dayId, dayOf, isPast } from './daily.ts';
 import { language, texts } from './i18n.ts';
-import { allPages, type FixedPage } from './pages.ts';
+import { allPages, type FixedPage, toPage } from './pages.ts';
 import {
   add,
   begin,
@@ -10,9 +10,9 @@ import {
   BLANK,
   blanks,
   clearLine,
-  count,
   draftPage,
   easiest,
+  type Given,
   goal,
   isSolved,
   left,
@@ -21,6 +21,7 @@ import {
   type Page,
   readBest,
   refusal,
+  rejection,
   resume,
   type Round,
   select,
@@ -48,7 +49,6 @@ let target: number | null = null;
 let report = '';
 
 const words = () => WORDS[language];
-const fixedPage = ({ topics, letters }: FixedPage): Page => ({ topics, stock: count([letters]) });
 /* Pages are counted through all chapters. */
 const indexOf = (id: string | null) => allPages(language).findIndex((page) => page.id === id);
 export const openIndex = () => indexOf(pageId);
@@ -100,7 +100,7 @@ export function drafts(): { id: string | null; round: Round }[] {
     const { id } = draft;
     if (id !== null && typeof id !== 'string') return [];
     const fixed = id === null ? null : findPage(id);
-    const page = id === null ? draftPage(words(), draft) : fixed && fixedPage(fixed);
+    const page = id === null ? draftPage(words(), draft) : fixed && toPage(fixed);
     const old = page && resume(words(), page, draft);
     return old ? [{ id, round: old }] : [];
   });
@@ -179,15 +179,27 @@ function build() {
 }
 
 /* One element for each letter: type until the line is set, print after that. Every letter that a blank stands
-   for gets a mark. */
-function drawWord(element: HTMLElement, text: string, marked: ReadonlySet<number>) {
+   for gets a mark. Until a letter that is given has been typed, it and the places before it are empty frames. */
+function drawWord(
+  element: HTMLElement,
+  text: string,
+  marked: ReadonlySet<number>,
+  given: Given | null,
+) {
   const letters = Array.from(text);
-  element.style.setProperty('--length', String(letters.length));
+  const length = Math.max(letters.length, given ? given.at + 1 : 0);
+  element.style.setProperty('--length', String(length));
   element.replaceChildren(
     ...letters.map((letter, at) => {
       const type = document.createElement(marked.has(at) ? 'u' : 'i');
       type.textContent = letter;
       return type;
+    }),
+    ...Array.from({ length: length - letters.length }, (_, i) => {
+      const place = document.createElement('span');
+      place.className = 'place';
+      if (letters.length + i === given?.at) place.dataset.given = given.letter;
+      return place;
     }),
   );
 }
@@ -196,7 +208,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* The letter that was just typed comes out of its compartment. */
 function fly(letter: string) {
-  const type = lineButton(round.active)?.querySelector('span')?.lastElementChild;
+  const type = [...(lineButton(round.active)?.querySelectorAll('i, u') ?? [])].at(-1);
   if (calm.matches || !type) return;
   const blank = type.localName === 'u';
   const from = $('case').querySelector(blank ? '#blank' : `[data-letter="${letter}"]`);
@@ -234,9 +246,13 @@ function draw() {
     button.classList.toggle('long', text.length > 10);
     button.setAttribute('aria-current', String(i === round.active && !solved));
     name.textContent = texts.topics[topic] + (set ? `, ${texts.game.isSet}` : '');
+    const { given } = round.page;
+    const here = given?.line === i && !set ? given : null;
+    const label = [name.textContent, here && texts.game.place(here.letter, here.at + 1)];
     /* Otherwise, some screen readers spell the word. */
-    button.setAttribute('aria-label', `${name.textContent} ${text}`.trim());
-    drawWord(word, text, new Set(places.filter(({ line }) => line === i).map(({ at }) => at)));
+    button.setAttribute('aria-label', `${label.filter(Boolean).join(', ')} ${text}`.trim());
+    const marked = new Set(places.filter(({ line }) => line === i).map(({ at }) => at));
+    drawWord(word, text, marked, here);
   });
   const stock = left(round);
   const free = stock[BLANK] ?? 0;
@@ -282,6 +298,14 @@ function hasNext() {
   return index >= 0 && index < allPages(language).length - 1;
 }
 
+/* What is special about the page, or how many lines it has */
+function introduction({ topics, stock, given }: Page) {
+  if (stock[BLANK]) return texts.game.blankFree;
+  if (given) return texts.game.givenRule;
+  if (new Set(topics).size < topics.length) return texts.game.twiceRule;
+  return texts.game.lines(topics.length);
+}
+
 function open(start: Round, title: string, resumed = false) {
   round = start;
   target = goal(words(), round.page);
@@ -290,7 +314,7 @@ function open(start: Round, title: string, resumed = false) {
   const best = bestResults().get(pageId ?? '');
   if (resumed) say(texts.game.resumed);
   else if (best) say(texts.game.best(best.left));
-  else say(round.page.stock[BLANK] ? texts.game.blankFree : texts.game.lines(round.lines.length));
+  else say(introduction(round.page));
   build();
   draw();
   show('game');
@@ -300,7 +324,7 @@ function open(start: Round, title: string, resumed = false) {
 function openSaved(page: FixedPage, title: string) {
   pageId = page.id;
   const old = drafts().find(({ id }) => id === page.id)?.round;
-  open(old ?? begin(fixedPage(page)), title, !!old);
+  open(old ?? begin(toPage(page)), title, !!old);
 }
 
 export function openPage(i: number) {
@@ -343,10 +367,16 @@ function restart() {
 
 /* ---------- Playing ---------- */
 
+function sayGiven() {
+  const { given } = round.page;
+  if (given) say(texts.game.given(given.letter, given.at + 1));
+}
+
 function type(letter: string) {
   if (isSolved(round)) return;
   const reason = refusal(round, letter);
   if (reason === 'set') say(texts.game.lineIsSet);
+  else if (reason === 'given') sayGiven();
   else if (reason) say(texts.game[reason](letter));
   else {
     const before = blanks(round).length;
@@ -372,9 +402,14 @@ function set() {
   if (!line?.text || line.set) return;
   const after = setLine(words(), round);
   if (!after) {
-    say(texts.game.unknown(line.text, texts.topics[line.topic]));
-    report = texts.game.reportText(line.text, texts.topics[line.topic]);
-    $('report').hidden = false;
+    const reason = rejection(words(), round);
+    if (reason === 'given') sayGiven();
+    else if (reason === 'twice') say(texts.game.twice(line.text));
+    else {
+      say(texts.game.unknown(line.text, texts.topics[line.topic]));
+      report = texts.game.reportText(line.text, texts.topics[line.topic]);
+      $('report').hidden = false;
+    }
     const button = lineButton(round.active);
     button?.classList.remove('wrong');
     /* Asking for the size starts the animation again if it is still running. */
@@ -435,8 +470,9 @@ function check() {
 function hint() {
   const solution = easiest(words(), round);
   const { lines, active } = round;
-  const line = lines[active]?.set ? lines.find((l) => !l.set) : lines[active];
-  const word = line && solution?.[line.topic];
+  const index = lines[active]?.set ? lines.findIndex((l) => !l.set) : active;
+  const line = lines[index];
+  const word = line && solution?.[index];
   if (!word) say(texts.game.noHint);
   else say(texts.game.startsWith(texts.topics[line.topic], word.charAt(0), word.length));
 }

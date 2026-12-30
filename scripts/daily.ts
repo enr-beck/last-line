@@ -28,8 +28,8 @@ function* pagesFor(language: LanguageId) {
     const { topics, stock } = page;
     if (topics.filter((topic) => before.includes(topic)).length > SAME) continue;
     /* First, because it is the quickest */
-    if (!between(solve(words.common, topics, stock, COMMON[1] + 1).length, COMMON)) continue;
-    if (!between(solve(words, topics, stock, SOLUTIONS[1] + 1).length, SOLUTIONS)) continue;
+    if (!between(solve(words.common, page, COMMON[1] + 1).length, COMMON)) continue;
+    if (!between(solve(words, page, SOLUTIONS[1] + 1).length, SOLUTIONS)) continue;
     const { dead, first } = measure(words, page);
     if (!between(dead / first, DEAD)) continue;
     found++;

@@ -506,6 +506,20 @@ body:has(#game:not([hidden], .solved)) #update {
 #lines [aria-current='true'] {
   background: var(--active);
 }
+/* A letter that is given, and the places before it: empty frames behind the place for the next letter */
+#lines button:not(.set) > span > .place {
+  order: 1;
+  border: 2px dashed var(--metal-shadow);
+  background: none;
+  box-shadow: none;
+}
+#lines button:not(.set) > span > [data-given] {
+  border: 2px solid var(--print);
+  color: var(--print);
+}
+#lines [data-given]::after {
+  content: attr(data-given);
+}
 /* The place for the next letter */
 #lines [aria-current='true']:not(.set) > span::after {
   content: '';
