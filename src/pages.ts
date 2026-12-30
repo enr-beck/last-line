@@ -1,5 +1,6 @@
 /* The fixed pages, from easy to difficult. Each language has its own, because they only work with its words.
-   npm run pages finds new ones. Solved pages are saved under their id, so another page needs a new one. */
+   npm run pages finds new ones. Solved pages are saved under their id, so another page needs a new one,
+   that was never used before: de-1 to de-11 and en-1 to en-11 are taken. */
 import type { LanguageId } from './lang/index.ts';
 import type { Topic } from './words/index.ts';
 
@@ -18,9 +19,9 @@ export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
       letters: 'AAAAABCEEGHIIKKMNOOORRSTTTT',
     },
     {
-      id: 'de-8',
-      topics: ['colour', 'bird', 'vegetable', 'number'],
-      letters: 'ADDDDEEEGHIIKKKLNNOOOOORRSV',
+      id: 'de-10',
+      topics: ['planet', 'weekday', 'bird', 'body'],
+      letters: 'AAADEEEGGILLMNNNNNORSSSSTTUUZ',
     },
     {
       id: 'de-9',
@@ -38,9 +39,9 @@ export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
       letters: 'ACEEEEEEEEGGHIIKLLMNNNOOPPRRRRST',
     },
     {
-      id: 'de-6',
-      topics: ['weekday', 'planet', 'capital', 'colour', 'instrument', 'bird'],
-      letters: 'AAAADEEEEEGGHIIJKMNNRRRRRSSSTTUWÄÜ',
+      id: 'de-11',
+      topics: ['planet', 'mammal', 'instrument', 'relative', 'clothes', 'capital'],
+      letters: 'AAAEEEEEEEEFFFGGHIIKLMMNORRSSSTU',
     },
   ],
   en: [
@@ -55,14 +56,14 @@ export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
       letters: 'AABCDEEEEEGGILLNNNRRRSTVY',
     },
     {
-      id: 'en-9',
-      topics: ['capital', 'weekday', 'flower', 'fruit'],
-      letters: 'AAAAAADDDEEEEGGHIILLLMNNOORRRSTTVWY',
+      id: 'en-10',
+      topics: ['country', 'number', 'mammal', 'furniture'],
+      letters: 'AAABDEEEEFGHHHIKLLLOOOOPPRRRRSTTU',
     },
     {
-      id: 'en-4',
-      topics: ['body', 'planet', 'country', 'colour', 'vegetable'],
-      letters: 'AAAADEHIIKKKKLMNNOPPRRRRSTUUU',
+      id: 'en-11',
+      topics: ['capital', 'planet', 'month', 'clothes', 'tree'],
+      letters: 'AAABDEEEHILLLMNOPPRRSSSTTUVY',
     },
     {
       id: 'en-5',

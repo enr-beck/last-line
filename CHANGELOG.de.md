@@ -2,6 +2,13 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.5] - 2026-12-30 15:21 UTC - Wörter, die man kennt
+
+### Geändert
+
+- Jede Seite lässt sich jetzt auch mit geläufigen Wörtern lösen, auch die gemischten. Auf Deutsch sind die Seiten 2 und 6 neu, auf Englisch die Seiten 3 und 4. Du kannst sie noch einmal setzen.
+- „Tipp“ nimmt am liebsten Wörter, die die meisten kennen.
+
 ## [0.1.4] - 2026-12-29 23:39 UTC - Mehr Luft am Anfang
 
 ### Neu

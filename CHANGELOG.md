@@ -2,6 +2,13 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.5] - 2026-12-30 15:21 UTC - Words you know
+
+### Changed
+
+- Every page can now also be solved with common words, shuffled ones too. In German, pages 2 and 6 are new, in English pages 3 and 4. You can set them again. ([#7](https://github.com/enr-beck/last-line/pull/7))
+- “Hint” prefers words that most people know. ([#7](https://github.com/enr-beck/last-line/pull/7))
+
 ## [0.1.4] - 2026-12-29 23:39 UTC - More room at the start
 
 ### Added

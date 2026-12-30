@@ -7,6 +7,7 @@ import {
   clearLine,
   count,
   draftPage,
+  easiest,
   isSolved,
   left,
   type Page,
@@ -273,7 +274,7 @@ function check() {
 }
 
 function hint() {
-  const [solution] = solutions(words(), round, 1);
+  const solution = easiest(words(), round);
   const { lines, active } = round;
   const line = lines[active]?.set ? lines.find((l) => !l.set) : lines[active];
   const word = line && solution?.[line.topic];

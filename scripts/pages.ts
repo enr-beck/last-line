@@ -5,14 +5,15 @@ import { makePage, measure, solve } from '../src/rules.ts';
 import { type Topic, WORDS } from '../src/words/index.ts';
 
 /* dead: share of first words that lead to a dead end. first: how many words there should be to try.
+   common: how many solutions have only common words, so that nobody has to know rare ones.
    The first three are generous, so that the first words that come to mind often work out. */
 const WANTED = [
-  { lines: 3, spare: 5, dead: 0.2, first: 15, solutions: [25, 99] },
-  { lines: 4, spare: 5, dead: 0.32, first: 25, solutions: [25, 99] },
-  { lines: 4, spare: 4, dead: 0.45, first: 25, solutions: [25, 99] },
-  { lines: 5, spare: 2, dead: 0.63, first: 35, solutions: [6, 50] },
-  { lines: 5, spare: 2, dead: 0.7, first: 35, solutions: [4, 40] },
-  { lines: 6, spare: 2, dead: 0.76, first: 45, solutions: [4, 40] },
+  { lines: 3, spare: 5, dead: 0.2, first: 15, solutions: [25, 99], common: 10 },
+  { lines: 4, spare: 5, dead: 0.32, first: 25, solutions: [25, 99], common: 10 },
+  { lines: 4, spare: 4, dead: 0.45, first: 25, solutions: [25, 99], common: 10 },
+  { lines: 5, spare: 2, dead: 0.63, first: 35, solutions: [6, 50], common: 4 },
+  { lines: 5, spare: 2, dead: 0.7, first: 35, solutions: [4, 40], common: 4 },
+  { lines: 6, spare: 2, dead: 0.76, first: 45, solutions: [4, 40], common: 4 },
 ] as const;
 const TOLERANCE = 0.02;
 const PROPOSALS = 4;
@@ -36,7 +37,7 @@ const chosen = process.argv[2];
 for (const language of Object.keys(LANGUAGES) as LanguageId[]) {
   if (chosen && chosen !== language) continue;
   const words = WORDS[language];
-  for (const [i, { lines, spare, dead, first, solutions }] of WANTED.entries()) {
+  for (const [i, { lines, spare, dead, first, solutions, common }] of WANTED.entries()) {
     console.log(`\n${language}, page ${i + 1}`);
     for (let seed = i * 1e6, found = 0; found < PROPOSALS; seed++) {
       const page = makePage(words, lines, spare, randomFrom(seed));
@@ -45,13 +46,14 @@ for (const language of Object.keys(LANGUAGES) as LanguageId[]) {
       if (result.first < first) continue;
       if (Math.abs(result.dead / result.first - dead) > TOLERANCE) continue;
       if (result.solutions < solutions[0] || result.solutions > solutions[1]) continue;
+      const easy = solve(words.common, page.topics, page.stock, 200);
+      if (easy.length < common) continue;
       found++;
       const letters = Array.from(words.letters, (x) => x.repeat(page.stock[x] ?? 0)).join('');
-      const some = solve(words, page.topics, page.stock, 200);
       console.log(
         `  topics: ${JSON.stringify(page.topics)}, letters: '${letters}'\n` +
-          `    ${result.dead} of ${result.first} dead, ${result.solutions} solutions, e.g. ` +
-          [some[0], some.at(-1)].map((s) => Object.values(s!).join(' ')).join(' / '),
+          `    ${result.dead} of ${result.first} dead, ${result.solutions} solutions, ${easy.length} with common words, e.g. ` +
+          [easy[0], easy.at(-1)].map((s) => Object.values(s!).join(' ')).join(' / '),
       );
     }
   }

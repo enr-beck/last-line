@@ -2,7 +2,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { type LanguageId, LANGUAGES } from '../../src/lang/index.ts';
 import { PAGES } from '../../src/pages.ts';
-import { count, solve } from '../../src/rules.ts';
+import { begin, count, easiest, solve } from '../../src/rules.ts';
 import { type Topic, WORDS } from '../../src/words/index.ts';
 import { expectToFit, KEY, watchErrors } from './helpers.ts';
 import { compartment, play, solutionOf, tap, type } from './play.ts';
@@ -137,7 +137,7 @@ test('tells whether the page can still work out, and gives a hint', async ({ pag
   await page.locator('#check').click();
   await expect(message(page)).toHaveText(de.game.works(all.length, 99));
   const [topic] = topics as [Topic];
-  const hinted = all[0]![topic]!;
+  const hinted = easiest(words, begin({ topics, stock }))![topic]!;
   await page.locator('#hint').click();
   await expect(message(page)).toHaveText(
     de.game.startsWith(de.topics[topic], hinted.charAt(0), hinted.length),
