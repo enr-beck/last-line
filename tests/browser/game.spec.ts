@@ -344,7 +344,7 @@ test('earlier daily pages can be played from the calendar', async ({ page }) => 
   await page.locator('#earlier').click();
   await expect(page.locator('#month')).toHaveText('Dezember 2026');
   await expect(page.locator('#earlier')).toBeDisabled();
-  await expect(day(29)).toBeDisabled();
+  await expect(day(1)).toBeEnabled();
   await day(31).click();
   await expect(page.locator('#sheet')).toHaveText('31. Dezember');
   const { topics, letters } = dailyPage('de', 'day-2026-12-31')!;

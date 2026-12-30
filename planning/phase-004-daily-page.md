@@ -14,6 +14,7 @@ Out of scope: days in a row, a ranking.
 
 - **Written down for a year, not made from the date:** otherwise every new word would change the pages, and players with different versions would get different ones. All of them together are about 12 kB compressed.
 - **After a year it starts again:** nobody has to add pages.
+- **The first page is that of 1 December 2026:** Enrico wanted something to catch up on from the start.
 - **The day of the player counts:** the page changes at their own midnight. Begun ones of earlier days can still be finished.
 - **About as difficult as the fixed pages 3 to 5:** at least 8 solutions with common words, and at most two topics from the day before.
 - **The shared text names no words,** and its link leads to wherever this game is played.

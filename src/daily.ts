@@ -4,8 +4,9 @@ import type { LanguageId } from './lang/index.ts';
 import type { FixedPage } from './pages.ts';
 import type { Topic } from './words/index.ts';
 
-/* The day of the first page. After the last one it starts again from the front, about a year later. */
-export const FIRST_DAY = new Date(2026, 11, 30, 12);
+/* The day of the first page, a month before the daily pages came, so that there was something to catch up on.
+   After the last one it starts again from the front, about a year later. */
+export const FIRST_DAY = new Date(2026, 11, 1, 12);
 const LENGTH = 24 * 60 * 60 * 1000;
 const ID = /^day-(\d{4})-(\d{2})-(\d{2})$/;
 
