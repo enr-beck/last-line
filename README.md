@@ -49,6 +49,7 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | `src/address.ts` | Address of the game, imprint and privacy notice |
 | `public/softcap-splash.js` | The intro of Soft Cap Games, an unchanged copy from [soft-cap-brand](https://github.com/enr-beck/soft-cap-brand) |
 | `scripts/website.ts`, `scripts/website-texts.ts` | Pictures and texts for the page about the game on softcapgames.com |
+| `scripts/website-reminder.ts` | Reminds of these texts in pull requests that bring something new |
 | `deploy/` | Setup of the server, and publishing there |
 | `planning/` | Goal and phases, backlog, known problems of the environment |
 | `planning/prototype/` | The first playable version, a single page in German, and the check of its levels |

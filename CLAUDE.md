@@ -56,6 +56,8 @@ The website shows a page about the game. Everything on it comes from here: `scri
 
 If a change makes these texts wrong or adds something players should know before they start, change them in the same pull request, in both languages. Take numbers from the code instead of writing them down.
 
+The check “Website texts” fails if a pull request has new entries under `### Added` but does not change `scripts/website-texts.ts`. Read the texts then. Only if they really still fit, add this line to the description of the pull request: `Website texts: not affected, because <reason>`.
+
 ## Planning
 
 - `planning/plan.md`: goal, decisions and the index of phases. Larger changes get a phase file, see the skill `new-phase`. Hand-over between sessions goes through its status log, not through the old chat.

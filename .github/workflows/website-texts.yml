@@ -1,0 +1,27 @@
+name: Website texts
+
+# Reminds of the texts for softcapgames.com when a pull request brings something new, see scripts/website-reminder.ts.
+# Separate from CI, because it needs the description of the pull request and runs again when that is edited.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  reminder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The merge commit and its parents, to see what the pull request changes
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check that the website was thought of
+        env:
+          DESCRIPTION: ${{ github.event.pull_request.body }}
+        run: node scripts/website-reminder.ts

@@ -15,6 +15,7 @@ import { dailyLines, dailyPage, dayId, dayOf, isPast } from '../src/daily.ts';
 import { preferredLanguage } from '../src/i18n.ts';
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
 import { allPages, chapters } from '../src/pages.ts';
+import { hasNote, newFeatures } from '../scripts/website-reminder.ts';
 import * as rules from '../src/rules.ts';
 import de from '../src/words/de.ts';
 import en from '../src/words/en.ts';
@@ -429,6 +430,22 @@ for (const words of Object.values(WORDS))
   assert.deepEqual(highlights(marked, marked), [
     { time: '2026-12-24T09:32Z', title: 'V2', text: 'A b 2' },
   ]);
+}
+
+/* The reminder of the texts for softcapgames.com */
+{
+  const release = (n: number, group: string, ...entries: string[]) =>
+    `## [0.1.${n}] - 2026-12-24 09:3${n} UTC - V${n}\n\n### ${group}\n\n- ${entries.join('\n- ')}\n\n`;
+  const before = release(1, 'Added', 'A');
+  assert.deepEqual(newFeatures(before, release(2, 'Added', 'B') + before), ['0.1.2 V2']);
+  assert.deepEqual(newFeatures(before, release(1, 'Added', 'A', 'B')), ['0.1.1 V1']);
+  assert.deepEqual(newFeatures(before, release(2, 'Fixed', 'B') + before), []);
+  assert.deepEqual(newFeatures(before, release(1, 'Added', 'Better words')), []);
+
+  assert.ok(hasNote('Text\r\nWebsite texts: not affected, because it is a small menu.\r\nMore'));
+  assert.ok(!hasNote('Website texts: not affected, because …\nMore'));
+  assert.ok(!hasNote('Add "Website texts: not affected, because it is small"'));
+  assert.ok(!hasNote(''));
 }
 
 console.log('Rules and texts are fine.');
