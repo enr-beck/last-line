@@ -530,6 +530,34 @@ test('starts in the language of the browser and remembers another one', async ({
   await expect(line(page, 0)).toContainText(en.topics[PAGES.en[0]!.topics[0]!]);
 });
 
+test('follows the device in light and dark until one is chosen', async ({ page }) => {
+  const back = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const LIGHT = 'rgb(242, 181, 29)';
+  const DARK = 'rgb(27, 23, 19)';
+  const scheme = page.locator('#scheme');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  await expect(scheme).toHaveValue('auto');
+  await expect.poll(back).toBe(DARK);
+  await scheme.selectOption('light');
+  await expect.poll(back).toBe(LIGHT);
+  await expectToFit(page);
+  await page.reload();
+  await expect(scheme).toHaveValue('light');
+  await expect.poll(back).toBe(LIGHT);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await scheme.selectOption('dark');
+  await expect.poll(back).toBe(DARK);
+  await page.locator('#language').selectOption('en');
+  await expect(scheme.locator('option:checked')).toHaveText(en.start.schemes.dark);
+  await scheme.selectOption('auto');
+  await expect.poll(back).toBe(LIGHT);
+  await page.evaluate(() => localStorage.setItem('last-line.scheme', '{"broken":1}'));
+  await page.reload();
+  await expect(scheme).toHaveValue('auto');
+  await expect.poll(back).toBe(LIGHT);
+});
+
 test.describe('without a translation', () => {
   test.use({ locale: 'fr-FR' });
   test('starts in English', async ({ page }) => {

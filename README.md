@@ -42,6 +42,7 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | `src/calendar.ts` | The calendar with the daily pages so far |
 | `src/game.ts` | The game on the page with all input |
 | `src/lang/`, `src/i18n.ts` | All texts, one file per language, and the choice of language |
+| `src/scheme.ts` | The choice between light and dark |
 | `src/store.ts` | What the browser remembers |
 | `src/changelog.ts`, `src/whats-new.ts` | Reads the changelog, and shows it under “What’s new?” |
 | `src/pwa.ts`, `src/service-worker.ts` | Installable app, offline copy and notice about new versions |

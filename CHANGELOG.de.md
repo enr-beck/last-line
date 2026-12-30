@@ -2,6 +2,12 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.11] - 2026-12-30 17:32 UTC - Hell oder dunkel
+
+### Neu
+
+- Auf dem Startbildschirm wählst du zwischen hellem und dunklem Stil. „Automatisch“ richtet sich wie bisher nach deinem Gerät.
+
 ## [0.1.10] - 2026-12-30 17:01 UTC - In Lettern gesetzt
 
 ### Neu
