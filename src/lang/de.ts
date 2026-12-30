@@ -24,7 +24,12 @@ const de = {
       `Seite des Tages, ${day}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
     chapter: (n: number) => `Kapitel ${n}`,
     /* The rule of each chapter, the first one has none */
-    rules: ['', 'Das Blindstück: Eine leere Letter steht für jeden Buchstaben.'],
+    rules: [
+      '',
+      'Das Blindstück: Eine leere Letter steht für jeden Buchstaben.',
+      'Die Vorgabe: In einer Zeile ist ein Buchstabe vorgegeben.',
+      'Der Doppelsatz: Ein Thema kommt zweimal vor und braucht zwei verschiedene Wörter.',
+    ],
     previousChapter: 'Voriges Kapitel',
     nextChapter: 'Nächstes Kapitel',
     shuffle: 'Neu mischen',
@@ -48,6 +53,14 @@ const de = {
     blankFree: 'Fehlt dir ein Buchstabe? Tippe ihn trotzdem an, das Blindstück springt einmal ein.',
     blankUsed: (letter: string) =>
       `Das Blindstück steht jetzt für ${letter}. Lösche den Buchstaben, dann ist es wieder frei.`,
+    givenRule:
+      'In einer Zeile ist ein Buchstabe vorgegeben. Dein Wort muss ihn genau an dieser Stelle haben.',
+    given: (letter: string, n: number) =>
+      `Der ${n}. Buchstabe in dieser Zeile ist vorgegeben: ${letter}.`,
+    /* For screen readers, after the topic */
+    place: (letter: string, n: number) => `${n}. Buchstabe ${letter}`,
+    twiceRule: 'Ein Thema kommt zweimal vor. Finde dafür zwei verschiedene Wörter.',
+    twice: (word: string) => `${word} steht schon in der anderen Zeile. Finde ein zweites Wort.`,
     isSet: 'gesetzt',
     set: 'Zeile setzen',
     delete: 'Löschen',
@@ -96,6 +109,10 @@ const de = {
       'Es zählen die Wörter aus der eingebauten Liste, in der Grundform und ohne Leerzeichen und Bindestriche.',
     blank:
       'In Kapitel 2 liegt ein Blindstück im Kasten. Es springt für einen Buchstaben ein, der fehlt, und ist unterstrichen.',
+    given:
+      'In Kapitel 3 ist in einer Zeile ein Buchstabe vorgegeben. Du tippst ihn mit, er kommt wie alle anderen aus dem Kasten.',
+    twice:
+      'In Kapitel 4 kommt ein Thema zweimal vor. Beide Zeilen brauchen verschiedene Wörter, welches wo steht, ist egal.',
     masterpiece:
       'Ein Meisterstück lässt möglichst wenige Lettern übrig. Wie viele es höchstens sein dürfen, steht oben auf der Seite. Es geht immer mit geläufigen Wörtern.',
   },

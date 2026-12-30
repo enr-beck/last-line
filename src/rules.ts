@@ -7,12 +7,20 @@ export const BLANK = '*';
 
 /* How often each letter is there */
 export type Stock = Readonly<Record<string, number>>;
+/* A letter that the word in one line must have at one place, both counted from 0 */
+export interface Given {
+  line: number;
+  at: number;
+  letter: string;
+}
 export interface Page {
+  /* A topic that is there twice needs two different words. */
   topics: readonly Topic[];
   stock: Stock;
+  given?: Given;
 }
-/* One word for each topic of a page */
-export type Solution = Readonly<Partial<Record<Topic, string>>>;
+/* The words of a page, from the first to the last line */
+export type Solution = readonly string[];
 
 export interface Line {
   topic: Topic;
@@ -64,37 +72,90 @@ function without(stock: Stock, text: string): Stock {
 
 /* ---------- Solver ---------- */
 
-/* Finds up to `limit` solutions. None at all means that it cannot work out. */
-export function solve(
+const hasGiven = ({ given }: Page, line: number, word: string) =>
+  given?.line !== line || word.charAt(given.at) === given.letter;
+
+/* Whether another line with the same topic already has this word */
+const isTaken = (
+  { topics }: Page,
+  chosen: readonly (string | null)[],
+  line: number,
+  word: string,
+) => chosen.some((other, i) => i !== line && topics[i] === topics[line] && other === word);
+
+interface OpenLine {
+  line: number;
+  topic: Topic;
+  fitting: readonly string[];
+}
+
+/* Finds up to `limit` ways to fill the lines that are null. The others keep their words. */
+function complete(
   words: Pick<Words, 'topics'>,
-  topics: readonly Topic[],
-  stock: Stock,
+  page: Page,
+  chosen: readonly (string | null)[],
   limit: number,
 ): Solution[] {
   const found: Solution[] = [];
-  const search = (open: readonly Topic[], left: Stock, chosen: Solution) => {
+  const search = (open: readonly OpenLine[], left: Stock, done: Solution) => {
     if (!open.length) {
-      found.push(chosen);
+      found.push(done);
       return;
     }
-    /* The topic with the fewest words that still fit goes first, that ends dead ends early. */
-    let next: { topic: Topic; fitting: string[] } | null = null;
-    for (const topic of open) {
-      const fitting = words.topics[topic].filter((word) => fits(word, left));
+    /* The line with the fewest words that still fit goes first, that ends dead ends early. */
+    let next: OpenLine | null = null;
+    const narrowed: OpenLine[] = [];
+    for (const { line, topic, fitting: before } of open) {
+      const fitting = before.filter((word) => fits(word, left));
       if (!fitting.length) return;
-      if (!next || fitting.length < next.fitting.length) next = { topic, fitting };
+      const now = { line, topic, fitting };
+      narrowed.push(now);
+      if (!next || fitting.length < next.fitting.length) next = now;
     }
     if (!next) return;
-    const { topic, fitting } = next;
-    const others = open.filter((t) => t !== topic);
+    const { line, topic, fitting } = next;
+    const others = narrowed.filter((other) => other.line !== line);
     for (const word of fitting) {
       if (found.length >= limit) return;
-      search(others, without(left, word), { ...chosen, [topic]: word });
+      search(
+        /* The same two words the other way round are no new solution, so they only count in alphabetical order. */
+        others.map((other) =>
+          other.topic === topic
+            ? {
+                ...other,
+                fitting: other.fitting.filter((w) => (other.line > line ? w > word : w < word)),
+              }
+            : other,
+        ),
+        without(left, word),
+        done.with(line, word),
+      );
     }
   };
-  search(topics, stock, {});
+  const open = page.topics.flatMap((topic, line) =>
+    typeof chosen[line] === 'string'
+      ? []
+      : {
+          line,
+          topic,
+          fitting: words.topics[topic].filter(
+            (word) => hasGiven(page, line, word) && !isTaken(page, chosen, line, word),
+          ),
+        },
+  );
+  const done = chosen.map((word) => word ?? '');
+  search(open, without(page.stock, done.join('')), done);
   return found;
 }
+
+/* Finds up to `limit` solutions. None at all means that it cannot work out. */
+export const solve = (words: Pick<Words, 'topics'>, page: Page, limit: number): Solution[] =>
+  complete(
+    words,
+    page,
+    page.topics.map(() => null),
+    limit,
+  );
 
 export interface Difficulty {
   /* Words that fit as the first one, and how many of them lead to a dead end */
@@ -104,18 +165,21 @@ export interface Difficulty {
   solutions: number;
 }
 
-export function measure(words: Words, { topics, stock }: Page): Difficulty {
+export function measure(words: Words, page: Page): Difficulty {
+  const { topics, stock } = page;
   let first = 0;
   let dead = 0;
-  for (const topic of topics) {
-    const others = topics.filter((t) => t !== topic);
+  for (const [line, topic] of topics.entries()) {
+    /* The second line of a topic that is there twice has the same words. */
+    if (topics.indexOf(topic) < line) continue;
     for (const word of words.topics[topic]) {
-      if (!fits(word, stock)) continue;
+      if (!hasGiven(page, line, word) || !fits(word, stock)) continue;
       first++;
-      if (!solve(words, others, without(stock, word), 1).length) dead++;
+      const chosen = topics.map((_, i) => (i === line ? word : null));
+      if (!complete(words, page, chosen, 1).length) dead++;
     }
   }
-  return { first, dead, solutions: solve(words, topics, stock, 200).length };
+  return { first, dead, solutions: solve(words, page, 200).length };
 }
 
 /* ---------- Generator ---------- */
@@ -129,6 +193,9 @@ function pick<T>(list: readonly T[], random: () => number): T {
   return item;
 }
 
+/* What makes the pages of a chapter special: a blank, a letter that is given, or a topic that is there twice */
+export type Rule = 'blank' | 'given' | 'twice';
+
 /* The letters of a hidden solution plus a few spare ones, so there is always a solution, and one with
    common words. On a page with a blank, it takes the place of one of these letters. */
 export function makePage(
@@ -136,23 +203,41 @@ export function makePage(
   lines: number,
   spare: number,
   random: () => number,
-  blank = false,
+  rule?: Rule,
 ): Page {
   const all = Object.keys(words.topics) as Topic[];
-  const topics = new Set<Topic>();
-  while (topics.size < lines) topics.add(pick(all, random));
+  const different = new Set<Topic>();
+  while (different.size < (rule === 'twice' ? lines - 1 : lines)) different.add(pick(all, random));
+  const topics = [...different];
+  if (rule === 'twice') {
+    const line = Math.floor(random() * topics.length);
+    topics.splice(line, 0, ...topics.slice(line, line + 1));
+  }
   const isRare = (word: string) => Array.from(word).some((letter) => words.rare.includes(letter));
-  const hidden = [...topics].map((topic) =>
-    pick(
-      words.common.topics[topic].filter((word) => word.length <= LONGEST && !isRare(word)),
-      random,
-    ),
-  );
+  const hidden: string[] = [];
+  for (const [line, topic] of topics.entries())
+    hidden.push(
+      pick(
+        words.common.topics[topic].filter(
+          (word) =>
+            word.length <= LONGEST &&
+            !isRare(word) &&
+            !isTaken({ topics, stock: {} }, hidden, line, word),
+        ),
+        random,
+      ),
+    );
   const extra = Array.from({ length: spare }, () => pick(Array.from(words.spare), random));
   const text = hidden.join('');
-  const gone = blank ? Math.floor(random() * text.length) : -1;
-  const letters = blank ? text.slice(0, gone) + BLANK + text.slice(gone + 1) : text;
-  return { topics: [...topics], stock: count([letters, ...extra]) };
+  const gone = rule === 'blank' ? Math.floor(random() * text.length) : -1;
+  const letters = rule === 'blank' ? text.slice(0, gone) + BLANK + text.slice(gone + 1) : text;
+  const page: Page = { topics, stock: count([letters, ...extra]) };
+  if (rule !== 'given') return page;
+  const line = Math.floor(random() * lines);
+  const word = hidden[line] ?? '';
+  /* Never the first letter: that one is for the hint. */
+  const at = 1 + Math.floor(random() * (word.length - 1));
+  return { ...page, given: { line, at, letter: word.charAt(at) } };
 }
 
 /* A new page with a few dead ends, and with neither just one solution nor very many */
@@ -187,9 +272,14 @@ const change = (round: Round, line: Partial<Line>): Round => ({
 export const select = (round: Round, active: number): Round =>
   isSolved(round) || !round.lines[active] ? round : { ...round, active };
 
-/* Why a letter cannot be added: the line is set, all of this letter are used, or the page has none */
-export function refusal(round: Round, letter: string): 'set' | 'used' | 'missing' | null {
-  if (activeLine(round)?.set) return 'set';
+/* Why a letter cannot be added: the line is set, another letter is given here, all of this letter are used,
+   or the page has none */
+export function refusal(round: Round, letter: string): 'set' | 'given' | 'used' | 'missing' | null {
+  const line = activeLine(round);
+  if (line?.set) return 'set';
+  const { given } = round.page;
+  if (given?.line === round.active && line?.text.length === given.at && letter !== given.letter)
+    return 'given';
   const free = left(round);
   if (free[letter] || free[BLANK]) return null;
   return round.page.stock[letter] ? 'used' : 'missing';
@@ -229,10 +319,20 @@ export const takeBack = (round: Round): Round =>
 export const clearLine = (round: Round): Round =>
   isSolved(round) ? round : change(round, { text: '', set: false });
 
-/* Sets the active line and goes on to the next open one. Null if the word is not in the list. */
-export function setLine(words: Words, round: Round): Round | null {
+/* Why the active line cannot be set: the word is not in the list, does not have the letter that is given,
+   or is already in the other line with this topic */
+export function rejection(words: Words, round: Round): 'unknown' | 'given' | 'twice' | null {
+  const { page, lines, active } = round;
   const line = activeLine(round);
-  if (!line || !words.topics[line.topic].includes(line.text)) return null;
+  if (!line || !words.topics[line.topic].includes(line.text)) return 'unknown';
+  if (!hasGiven(page, active, line.text)) return 'given';
+  const chosen = lines.map(({ text, set }) => (set ? text : null));
+  return isTaken(page, chosen, active, line.text) ? 'twice' : null;
+}
+
+/* Sets the active line and goes on to the next open one. Null if there is a reason against it. */
+export function setLine(words: Words, round: Round): Round | null {
+  if (rejection(words, round)) return null;
   const after = change(round, { set: true });
   const open = after.lines.findIndex((l) => !l.set);
   return { ...after, active: open < 0 ? round.active : open };
@@ -245,24 +345,23 @@ export const leftover = (round: Round) => Object.values(left(round)).reduce((sum
 
 const fewestLeft = (found: readonly Solution[], stock: Stock) => {
   const all = Object.values(stock).reduce((sum, n) => sum + n, 0);
-  return Math.min(...found.map((solution) => all - Object.values(solution).join('').length));
+  return Math.min(...found.map((solution) => all - solution.join('').length));
 };
 /* Enough for all fixed and shuffled pages */
 const MANY = 1000;
 
 /* A page is a masterpiece with at most this many letters left over: the best that common words allow.
    Null if they do not solve the page, which only happens with old drafts. */
-export function goal(words: Words, { topics, stock }: Page): number | null {
-  const found = solve(words.common, topics, stock, MANY);
-  return found.length ? fewestLeft(found, stock) : null;
+export function goal(words: Words, page: Page): number | null {
+  const found = solve(words.common, page, MANY);
+  return found.length ? fewestLeft(found, page.stock) : null;
 }
 
 /* Whether the lines that are set still allow a masterpiece */
 export function masterpieceLeft(words: Words, round: Round): boolean {
   const wanted = goal(words, round.page);
   if (wanted === null) return false;
-  const used = round.lines.map((line) => (line.set ? line.text : '')).join('');
-  return fewestLeft(solutions(words, round, MANY), without(round.page.stock, used)) <= wanted;
+  return fewestLeft(solutions(words, round, MANY), round.page.stock) <= wanted;
 }
 
 /* The best result on a solved page. master stays true, even if new words later make the goal harder. */
@@ -327,11 +426,18 @@ export function resume(words: Words, page: Page, saved: unknown): Round | null {
   const old = saved.lines as unknown[];
   if (old.length !== page.topics.length) return null;
   const lines: Line[] = [];
+  const chosen: string[] = [];
   for (const [i, topic] of page.topics.entries()) {
     const line = old[i];
     if (!isObject(line) || typeof line.text !== 'string') return null;
     const { text } = line;
-    lines.push({ topic, text, set: line.set === true && words.topics[topic].includes(text) });
+    const set =
+      line.set === true &&
+      words.topics[topic].includes(text) &&
+      hasGiven(page, i, text) &&
+      !isTaken(page, chosen, i, text);
+    chosen.push(set ? text : '');
+    lines.push({ topic, text, set });
   }
   if (!fits(lines.map((line) => line.text).join(''), page.stock)) return null;
   const round = select({ page, lines, active: 0 }, Number(saved.active));
@@ -339,15 +445,17 @@ export function resume(words: Words, page: Page, saved: unknown): Round | null {
 }
 
 /* Solutions with the lines that are set. Letters in open lines count as free. */
-export function solutions(
+export const solutions = (
   words: Pick<Words, 'topics'>,
   { page, lines }: Round,
   limit: number,
-): Solution[] {
-  const used = lines.map((line) => (line.set ? line.text : '')).join('');
-  const open = lines.filter((line) => !line.set).map((line) => line.topic);
-  return solve(words, open, without(page.stock, used), limit);
-}
+): Solution[] =>
+  complete(
+    words,
+    page,
+    lines.map((line) => (line.set ? line.text : null)),
+    limit,
+  );
 
 /* One solution for a hint, with common words if the set lines still allow it */
 export const easiest = (words: Words, round: Round): Solution | undefined =>

@@ -2,6 +2,16 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.12] - 2026-12-30 22:33 UTC - Chapters 3 and 4
+
+<!-- highlight -->
+
+### Added
+
+- Chapters 3 and 4 with six new pages each, and a rule of their own. ([#16](https://github.com/enr-beck/last-line/pull/16))
+- Chapter 3, the given letter: in one line, the word must have a certain letter in a certain place. ([#16](https://github.com/enr-beck/last-line/pull/16))
+- Chapter 4, the double: one topic is there twice and needs two different words. ([#16](https://github.com/enr-beck/last-line/pull/16))
+
 ## [0.1.11] - 2026-12-30 17:32 UTC - Light or dark
 
 ### Added

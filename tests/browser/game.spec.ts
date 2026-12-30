@@ -2,7 +2,15 @@
 import { expect, type Page, test } from '@playwright/test';
 import { dailyPage } from '../../src/daily.ts';
 import { type LanguageId, LANGUAGES } from '../../src/lang/index.ts';
-import { allPages, BLANK_PAGES, PAGES } from '../../src/pages.ts';
+import {
+  allPages,
+  BLANK_PAGES,
+  chapters,
+  GIVEN_PAGES,
+  PAGES,
+  toPage,
+  TWICE_PAGES,
+} from '../../src/pages.ts';
 import { begin, count, easiest, goal, solve } from '../../src/rules.ts';
 import { type Topic, WORDS } from '../../src/words/index.ts';
 import { expectToFit, KEY, watchErrors } from './helpers.ts';
@@ -12,7 +20,7 @@ const { de, en } = LANGUAGES;
 const message = (page: Page) => page.locator('#message');
 const progress = (page: Page) => page.locator('#progress');
 const line = (page: Page, i: number) => page.locator('#lines button').nth(i);
-const word = (page: Page, i: number) => line(page, i).locator('span');
+const word = (page: Page, i: number) => line(page, i).locator('> span');
 
 /* As high as a small phone with the bars of the browser */
 const PHONE = 640;
@@ -32,48 +40,55 @@ for (const [language, how] of [
   ['de', type],
   ['en', tap],
 ] as const)
-  test(`all fixed pages can be solved one after the other, ${language}`, async ({ page }) => {
-    const texts = LANGUAGES[language];
-    const pages = allPages(language);
-    const all = pages.length;
-    const chapter = PAGES[language].length;
-    await page.goto('./');
-    await page.locator('#language').selectOption(language);
-    await expect(progress(page)).toHaveText(texts.start.progress(0, chapter, 0));
-    await expectToFit(page);
-    await page.locator('#play').click();
-    const masterpieces = [0, 0];
-    for (const [i, { topics, letters }] of pages.entries()) {
-      await expect(page.locator('#sheet')).toHaveText(texts.game.page(i + 1));
-      await expect(page.locator('#lines button')).toHaveCount(topics.length);
-      await expectLinesAndCaseTogether(page);
-      await play(page, language, i, how);
-      const left = letters.length - solutionOf(language, i).join('').length;
-      const target = goal(WORDS[language], { topics, stock: count([letters]) })!;
-      const master = left <= target;
-      if (master) masterpieces[i < chapter ? 0 : 1]!++;
-      await expect(page.locator('#goal')).toHaveText(texts.game.goal(target));
-      await expect(message(page)).toHaveText(
-        master ? texts.game.masterpiece(left) : texts.game.solved(left),
-      );
+  for (const [chapter, pages] of chapters(language).entries())
+    test(`all pages of chapter ${chapter + 1} can be solved one after the other, ${language}`, async ({
+      page,
+    }) => {
+      const texts = LANGUAGES[language];
+      const all = pages.length;
+      const last = allPages(language).length - 1;
+      await page.goto('./');
+      await page.locator('#language').selectOption(language);
+      for (let n = 0; n < chapter; n++) await page.locator('#next-chapter').click();
+      await expect(page.locator('#chapter')).toHaveText(texts.start.chapter(chapter + 1));
+      await expect(progress(page)).toHaveText(texts.start.progress(0, all, 0));
       await expectToFit(page);
-      await expectLinesAndCaseTogether(page);
-      const next = page.locator('#next');
-      await expect(next).toBeFocused();
-      await expect(next).toHaveText(i < all - 1 ? texts.game.next : texts.start.shuffle);
-      if (i < all - 1) await page.keyboard.press('Enter');
-    }
-    await page.locator('#home').click();
-    /* The chapter of the last page is open. */
-    for (const n of [1, 0]) {
-      const stars = masterpieces[n]!;
-      await expect(page.locator('#chapter')).toHaveText(texts.start.chapter(n + 1));
-      await expect(progress(page)).toHaveText(texts.start.progress(chapter, chapter, stars));
-      await expect(page.locator('#sheets .master')).toHaveCount(stars);
-      await expect(page.locator('#sheets .solved')).toHaveCount(chapter - stars);
-      if (n) await page.locator('#previous-chapter').click();
-    }
-  });
+      await page.locator('#sheets button').first().click();
+      let masterpieces = 0;
+      for (const [n, fixed] of pages.entries()) {
+        /* Pages are counted through all chapters. */
+        const i = chapter * all + n;
+        await expect(page.locator('#sheet')).toHaveText(texts.game.page(i + 1));
+        await expect(page.locator('#lines button')).toHaveCount(fixed.topics.length);
+        await expectLinesAndCaseTogether(page);
+        await play(page, language, i, how);
+        const left = fixed.letters.length - solutionOf(language, i).join('').length;
+        const target = goal(WORDS[language], toPage(fixed))!;
+        const master = left <= target;
+        if (master) masterpieces++;
+        await expect(page.locator('#goal')).toHaveText(texts.game.goal(target));
+        await expect(message(page)).toHaveText(
+          master ? texts.game.masterpiece(left) : texts.game.solved(left),
+        );
+        await expectToFit(page);
+        await expectLinesAndCaseTogether(page);
+        const next = page.locator('#next');
+        await expect(next).toBeFocused();
+        await expect(next).toHaveText(i < last ? texts.game.next : texts.start.shuffle);
+        if (n < all - 1) await page.keyboard.press('Enter');
+      }
+      /* The last page of a chapter leads to the first one of the next chapter. */
+      if (chapter * all + all - 1 < last) {
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#sheet')).toHaveText(texts.game.page((chapter + 1) * all + 1));
+        await page.locator('#home').click();
+        await page.locator('#previous-chapter').click();
+      } else await page.locator('#home').click();
+      await expect(page.locator('#chapter')).toHaveText(texts.start.chapter(chapter + 1));
+      await expect(progress(page)).toHaveText(texts.start.progress(all, all, masterpieces));
+      await expect(page.locator('#sheets .master')).toHaveCount(masterpieces);
+      await expect(page.locator('#sheets .solved')).toHaveCount(all - masterpieces);
+    });
 
 test('lines are written, deleted, set and opened again', async ({ page }) => {
   await page.goto('./');
@@ -148,19 +163,19 @@ test('tells whether the page can still work out, and gives a hint', async ({ pag
   const words = WORDS.de;
   const { topics, letters } = PAGES.de[0]!;
   const stock = count([letters]);
-  const all = solve(words, topics, stock, 100);
+  const all = solve(words, { topics, stock }, 100);
   await page.goto('./');
   await page.locator('#play').click();
   await page.locator('#check').click();
   await expect(message(page)).toHaveText(de.game.works(all.length, 99, true));
   const [topic] = topics as [Topic];
-  const hinted = easiest(words, begin({ topics, stock }))![topic]!;
+  const hinted = easiest(words, begin({ topics, stock }))![0]!;
   await page.locator('#hint').click();
   await expect(message(page)).toHaveText(
     de.game.startsWith(de.topics[topic], hinted.charAt(0), hinted.length),
   );
   /* A first word that is right, but leaves too little for the others */
-  const used = new Set(all.map((solution) => solution[topic]));
+  const used = new Set(all.map((solution) => solution[0]));
   const fits = (text: string) =>
     Object.entries(count([text])).every(([letter, n]) => n <= (stock[letter] ?? 0));
   const trap = words.topics[topic].find((text) => fits(text) && !used.has(text))!;
@@ -186,9 +201,9 @@ test('a shuffled page can be solved, and leads to the next one', async ({ page }
   );
   const compartments = await page.locator('#case button').allTextContents();
   const letters = compartments.map((text) => text.charAt(0).repeat(Number(text.slice(1))));
-  const [solution] = solve(WORDS.de, topics, count(letters), 1);
-  for (const topic of topics) {
-    await type(page, solution![topic]!);
+  const [solution] = solve(WORDS.de, { topics, stock: count(letters) }, 1);
+  for (const text of solution!) {
+    await type(page, text);
     await page.keyboard.press('Enter');
   }
   await expect(page.locator('#next')).toHaveText(de.start.shuffle);
@@ -224,14 +239,12 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
   const { id, topics, letters } = PAGES.de[0]!;
   const stock = count([letters]);
   const target = goal(WORDS.de, { topics, stock })!;
-  const left = (words: string[]) => letters.length - words.join('').length;
-  const all = solve(WORDS.de, topics, stock, 100)
-    .map((solution) => topics.map((topic) => solution[topic]!))
-    .sort((a, b) => left(a) - left(b));
+  const left = (words: readonly string[]) => letters.length - words.join('').length;
+  const all = solve(WORDS.de, { topics, stock }, 100).sort((a, b) => left(a) - left(b));
   const [best, worst] = [all[0]!, all.at(-1)!];
   expect(left(best)).toBeLessThanOrEqual(target);
   expect(left(worst)).toBeGreaterThan(target);
-  const set = async (words: string[]) => {
+  const set = async (words: readonly string[]) => {
     for (const text of words) {
       await type(page, text);
       await page.keyboard.press('Enter');
@@ -283,7 +296,6 @@ test('chapter 2 has a blank that stands for a missing letter', async ({ page }) 
   await page.locator('#next-chapter').click();
   await expect(page.locator('#chapter')).toHaveText(de.start.chapter(2));
   await expect(page.locator('#rule')).toHaveText(de.start.rules[1]!);
-  await expect(page.locator('#next-chapter')).toBeDisabled();
   await expectToFit(page);
   const { letters } = BLANK_PAGES.de[5]!;
   const missing = Array.from(WORDS.de.letters).filter((letter) => !letters.includes(letter));
@@ -315,6 +327,77 @@ test('chapter 2 has a blank that stands for a missing letter', async ({ page }) 
   await expect(page.locator('#chapter')).toHaveText(de.start.chapter(2));
 });
 
+test('chapter 3 gives a letter that the word must have in its place', async ({ page }) => {
+  const { topics, given } = GIVEN_PAGES.de[0]!;
+  expect([topics[0], given]).toEqual(['month', { line: 0, at: 2, letter: 'N' }]);
+  await page.goto('./');
+  for (const n of [2, 3]) {
+    await page.locator('#next-chapter').click();
+    await expect(page.locator('#chapter')).toHaveText(de.start.chapter(n));
+  }
+  await expect(page.locator('#rule')).toHaveText(de.start.rules[2]!);
+  await expectToFit(page);
+  await page.locator('#sheets button').first().click();
+  await expect(message(page)).toHaveText(de.game.givenRule);
+  await expectLinesAndCaseTogether(page);
+  const frames = line(page, 0).locator('.place');
+  await expect(frames).toHaveCount(3);
+  await expect(frames.last()).toHaveAttribute('data-given', 'N');
+  const name = `${de.topics.month}, ${de.game.place('N', 3)}`;
+  await expect(line(page, 0)).toHaveAttribute('aria-label', name);
+
+  await type(page, 'JA');
+  await expect(frames).toHaveCount(1);
+  await tap(page, 'R');
+  await expect(message(page)).toHaveText(de.game.given('N', 3));
+  await expect(word(page, 0)).toHaveText('JA');
+  await type(page, 'N');
+  await expect(frames).toHaveCount(0);
+  await page.keyboard.press('Backspace');
+  await expect(frames).toHaveCount(1);
+  await type(page, 'NUAR');
+  await page.keyboard.press('Enter');
+  await expect(message(page)).toHaveText(de.game.wordSet('JANUAR'));
+  await expect(line(page, 0)).toHaveAttribute(
+    'aria-label',
+    `${de.topics.month}, ${de.game.isSet} JANUAR`,
+  );
+  await page.locator('#home').click();
+  await expect(page.locator('#chapter')).toHaveText(de.start.chapter(3));
+});
+
+test('chapter 4 needs two different words for the same topic', async ({ page }) => {
+  /* Has enough letters for HIRN twice */
+  expect(TWICE_PAGES.de[1]!.topics).toEqual(['tree', 'body', 'body', 'vegetable']);
+  await page.goto('./');
+  for (const n of [2, 3, 4]) {
+    await page.locator('#next-chapter').click();
+    await expect(page.locator('#chapter')).toHaveText(de.start.chapter(n));
+  }
+  await expect(page.locator('#rule')).toHaveText(de.start.rules[3]!);
+  await expect(page.locator('#next-chapter')).toBeDisabled();
+  await expectToFit(page);
+  await page.locator('#sheets button').nth(1).click();
+  await expect(message(page)).toHaveText(de.game.twiceRule);
+  await expectLinesAndCaseTogether(page);
+  const set = async (i: number, text: string) => {
+    await line(page, i).click();
+    await type(page, text);
+    await page.keyboard.press('Enter');
+  };
+  await set(1, 'HIRN');
+  await expect(message(page)).toHaveText(de.game.wordSet('HIRN'));
+  await set(2, 'HIRN');
+  await expect(message(page)).toHaveText(de.game.twice('HIRN'));
+  /* The word is right, so there is nothing to report. */
+  await expect(page.locator('#report')).toBeHidden();
+  await expectLinesAndCaseTogether(page);
+  await expect(line(page, 2)).not.toHaveClass(/set/);
+  await page.locator('#clear').click();
+  await set(2, 'OHR');
+  await expect(message(page)).toHaveText(de.game.wordSet('OHR'));
+});
+
 test('the page of the day can be solved and shared, and changes at midnight', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2027, 2, 5, 23, 50));
   await page.addInitScript(() => {
@@ -335,8 +418,7 @@ test('the page of the day can be solved and shared, and changes at midnight', as
   await expectToFit(page);
   const { topics, letters } = dailyPage('de', 'day-2027-03-05')!;
   const stock = count([letters]);
-  const solution = solve(WORDS.de.common, topics, stock, 1)[0]!;
-  const words = topics.map((topic) => solution[topic]!);
+  const words = solve(WORDS.de.common, { topics, stock }, 1)[0]!;
   await daily.click();
   await expect(page.locator('#sheet')).toHaveText('5. März');
   await expect(page.locator('#share')).toBeHidden();
@@ -397,9 +479,9 @@ test('earlier daily pages can be played from the calendar', async ({ page }) => 
   await day(31).click();
   await expect(page.locator('#sheet')).toHaveText('31. Dezember');
   const { topics, letters } = dailyPage('de', 'day-2026-12-31')!;
-  const solution = solve(WORDS.de.common, topics, count([letters]), 1)[0]!;
-  for (const [i, topic] of topics.entries()) {
-    await type(page, solution[topic]!);
+  const solution = solve(WORDS.de.common, { topics, stock: count([letters]) }, 1)[0]!;
+  for (const [i, text] of solution.entries()) {
+    await type(page, text);
     await page.keyboard.press('Enter');
     if (i) continue;
     /* A page of an earlier day also stays as it was left. */

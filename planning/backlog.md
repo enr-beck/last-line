@@ -7,7 +7,6 @@ Format: `- [ ] **Short title** (origin): what and why, in 1–3 sentences; open 
 ## Ideas
 
 - [ ] **Days in a row** (Phase 004): how many days in a row somebody has played. The results are already saved for each day.
-- [ ] **More chapters** (Phase 005): first a line with a letter that is given, then a topic that comes twice. Only after Enrico has tried chapter 2.
 
 ## Done and discarded
 
@@ -19,3 +18,4 @@ Format: `- [ ] **Short title** (origin): what and why, in 1–3 sentences; open 
 - [x] **Keep a half finished page** (Phase 001) → Phase 002
 - [x] **Daily page** (prototype) → Phase 004
 - [x] **Chapters, the first one with a blank** (Phase 003) → Phase 005
+- [x] **More chapters: a given letter, a topic twice** (Phase 005) → Phase 007

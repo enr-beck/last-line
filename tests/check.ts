@@ -14,7 +14,7 @@ import {
 import { dailyLines, dailyPage, dayId, dayOf, isPast } from '../src/daily.ts';
 import { preferredLanguage } from '../src/i18n.ts';
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
-import { allPages, chapters } from '../src/pages.ts';
+import { allPages, chapters, toPage } from '../src/pages.ts';
 import { hasNote, newFeatures } from '../scripts/website-reminder.ts';
 import * as rules from '../src/rules.ts';
 import de from '../src/words/de.ts';
@@ -62,38 +62,47 @@ for (const [topic, ...spellings] of [
   for (const k of languages)
     assert.equal(LANGUAGES[k].start.rules.length, chapters(k).length, `${k}: a rule per chapter`);
   const all = languages.flatMap((k) =>
-    chapters(k).map((pages, chapter) => ({ k, pages, blanks: chapter === 1 ? 1 : 0 })),
+    chapters(k).map((pages, chapter) => ({ k, pages, chapter: chapter + 1 })),
   );
-  for (const { k, pages, blanks } of all) {
+  for (const { k, pages, chapter } of all) {
     assert.equal(pages.length, 6);
     let before = 0;
     let fewer = { all: 100, easy: 100 };
-    for (const { id, topics, letters } of pages) {
-      const page = { topics, stock: rules.count([letters]) };
-      assert.equal(new Set(topics).size, topics.length, `${id}: a topic is there twice`);
-      const [solution] = rules.solve(WORDS[k], topics, page.stock, 1);
-      assert.ok(solution, `${id} has no solution`);
+    for (const fixed of pages) {
+      const { id, topics, given } = fixed;
+      const page = toPage(fixed);
+      const different = topics.length - (chapter === 4 ? 1 : 0);
+      assert.equal(new Set(topics).size, different, `${id}: how many different topics`);
+      const [used] = rules.solve(WORDS[k], page, 1);
+      assert.ok(used, `${id} has no solution`);
       /* Do not just believe the solver */
-      const used = topics.map((topic) => solution[topic]!);
+      assert.equal(new Set(used).size, used.length, `${id}: a word is there twice`);
       topics.forEach((topic, i) => assert.ok(WORDS[k].topics[topic].includes(used[i]!), id));
       assert.ok(
         rules.fits(used.join(''), page.stock),
         `${id}: the solution takes too many letters`,
       );
       /* The game does not count further than 99. */
-      const all = rules.solve(WORDS[k], topics, page.stock, 100).length;
-      const easy = rules.solve(WORDS[k].common, topics, page.stock, 100).length;
+      const all = rules.solve(WORDS[k], page, 100).length;
+      const easy = rules.solve(WORDS[k].common, page, 100).length;
       assert.ok(easy >= 4, `${id} has only ${easy} solutions with common words`);
       assert.ok(
         all < fewer.all && easy < fewer.easy,
         `${id} needs fewer solutions than the page before: ${all}, with common words ${easy}`,
       );
       fewer = { all, easy };
-      assert.equal(page.stock[rules.BLANK] ?? 0, blanks, id);
-      if (blanks) {
+      assert.equal(page.stock[rules.BLANK] ?? 0, chapter === 2 ? 1 : 0, id);
+      assert.equal(!!given, chapter === 3, id);
+      if (given) {
+        assert.equal(used[given.line]!.charAt(given.at), given.letter, id);
+        const { topics, stock } = page;
+        const free = rules.solve(WORDS[k], { topics, stock }, 100).length;
+        assert.ok(free > all, `${id}: the letter that is given makes no difference`);
+      }
+      if (chapter === 2) {
         const without = { ...page.stock, [rules.BLANK]: 0 };
         assert.ok(
-          !rules.solve(WORDS[k], topics, without, 1).length,
+          !rules.solve(WORDS[k], { topics, stock: without }, 1).length,
           `${id} works out without the blank`,
         );
       }
@@ -119,7 +128,7 @@ for (const k of Object.keys(LANGUAGES) as LanguageId[]) {
     for (const topic of topics) assert.ok(Object.hasOwn(WORDS[k].topics, topic), topic);
     const stock = rules.count([letters]);
     assert.ok(
-      rules.solve(WORDS[k].common, topics, stock, 1).length,
+      rules.solve(WORDS[k].common, { topics, stock }, 1).length,
       `${k}, ${id} has no solution with common words. Were there words removed?`,
     );
   });
@@ -148,7 +157,7 @@ for (const words of Object.values(WORDS))
     assert.equal(new Set(page.topics).size, 5);
     const { dead, solutions } = rules.measure(words, page);
     assert.ok(solutions > 1 && solutions < 60 && dead > 4);
-    assert.ok(rules.solve(words.common, page.topics, page.stock, 1).length);
+    assert.ok(rules.solve(words.common, page, 1).length);
   }
 
 /* ---------- Playing a page ---------- */
@@ -248,14 +257,86 @@ for (const words of Object.values(WORDS))
   assert.equal(rules.left(round)[rules.BLANK], 1);
 }
 
+/* ---------- A letter that is given ---------- */
+{
+  const words = WORDS.de;
+  const topics: Topic[] = ['number', 'planet'];
+  const given = { line: 1, at: 1, letter: 'E' };
+  const stock = rules.count(['VENUS', 'MARS', 'ELF']);
+  const type = (round: rules.Round, text: string) => Array.from(text).reduce(rules.add, round);
+  assert.equal(rules.solve(words, { topics, stock }, 99).length, 2);
+  const page = { topics, stock, given };
+  assert.deepEqual(rules.solve(words, page, 99), [['ELF', 'VENUS']]);
+
+  const start = rules.begin(page);
+  assert.equal(rules.refusal(type(start, 'E'), 'L'), null, 'only in its own line');
+  let round = type(rules.select(start, 1), 'M');
+  assert.equal(rules.refusal(round, 'A'), 'given');
+  assert.equal(type(round, 'A'), round);
+  round = type(rules.clearLine(round), 'VENUS');
+  assert.equal(rules.rejection(words, round), null);
+  round = rules.setLine(words, round)!;
+  assert.deepEqual(rules.resume(words, page, rules.toDraft('x', round)), round);
+  const saved = {
+    lines: [
+      { text: '', set: false },
+      { text: 'MARS', set: true },
+    ],
+    active: 1,
+  };
+  const old = rules.resume(words, page, saved)!;
+  assert.equal(old.lines[1]!.set, false, 'without the letter, the line is open');
+  assert.equal(rules.rejection(words, old), 'given');
+  assert.equal(rules.setLine(words, old), null);
+}
+
+/* ---------- A topic that is there twice ---------- */
+{
+  const words = WORDS.de;
+  const topics: Topic[] = ['planet', 'planet'];
+  const type = (round: rules.Round, text: string) => Array.from(text).reduce(rules.add, round);
+  const page = { topics, stock: rules.count(['VENUS', 'VENUS', 'MARS']) };
+  assert.deepEqual(rules.solve(words, page, 99), [['MARS', 'VENUS']], 'counts only once');
+  /* URANUS is the dead end. */
+  assert.deepEqual(rules.measure(words, page), { first: 3, dead: 1, solutions: 1 });
+
+  let round = rules.setLine(words, type(rules.begin(page), 'VENUS'))!;
+  assert.deepEqual(rules.solutions(words, round, 99), [['VENUS', 'MARS']], 'either way round');
+  const same = type(round, 'VENUS');
+  assert.equal(rules.rejection(words, same), 'twice');
+  assert.equal(rules.setLine(words, same), null);
+  round = rules.setLine(words, type(round, 'MARS'))!;
+  assert.ok(rules.isSolved(round));
+  assert.equal(rules.leftover(round), 5);
+
+  const lines = [
+    { text: 'VENUS', set: true },
+    { text: 'VENUS', set: true },
+  ];
+  const old = rules.resume(words, page, { lines, active: 0 })!;
+  assert.deepEqual(
+    old.lines.map(({ set }) => set),
+    [true, false],
+  );
+}
+
+/* ---------- Generator of the chapters ---------- */
+for (const words of Object.values(WORDS))
+  for (let i = 0; i < 50; i++)
+    for (const rule of ['blank', 'given', 'twice'] as const) {
+      const page = rules.makePage(words, 4, 2, Math.random, rule);
+      assert.equal(page.topics.length, 4);
+      assert.ok(rules.solve(words.common, page, 1).length, rule);
+    }
+
 /* ---------- Hint ---------- */
 {
   const words = WORDS.de;
   const topics: Topic[] = ['instrument', 'number'];
   const hint = (...letters: string[]) =>
-    rules.easiest(words, rules.begin({ topics, stock: rules.count(letters) }));
-  assert.equal(hint('SITAR', 'EINS')?.instrument, 'SITAR', 'an uncommon word if there is no other');
-  assert.equal(hint('SITAR', 'GEIGE', 'ELF')?.instrument, 'GEIGE', 'otherwise a common one');
+    rules.easiest(words, rules.begin({ topics, stock: rules.count(letters) }))?.[0];
+  assert.equal(hint('SITAR', 'EINS'), 'SITAR', 'an uncommon word if there is no other');
+  assert.equal(hint('SITAR', 'GEIGE', 'ELF'), 'GEIGE', 'otherwise a common one');
   assert.equal(hint('X'), undefined);
 }
 
@@ -263,10 +344,11 @@ for (const words of Object.values(WORDS))
 {
   const words = WORDS.de;
   for (const k of Object.keys(LANGUAGES) as LanguageId[])
-    for (const { id, topics, letters } of allPages(k)) {
-      const page = { topics, stock: rules.count([letters]) };
-      const all = rules.solve(WORDS[k].common, topics, page.stock, 100);
-      const left = all.map((found) => letters.length - Object.values(found).join('').length);
+    for (const fixed of allPages(k)) {
+      const { id, letters } = fixed;
+      const page = toPage(fixed);
+      const all = rules.solve(WORDS[k].common, page, 100);
+      const left = all.map((found) => letters.length - found.join('').length);
       assert.equal(rules.goal(WORDS[k], page), Math.min(...left), id);
       assert.ok(Math.max(...left) > Math.min(...left), `${id}: every solution is a masterpiece`);
       assert.ok(rules.masterpieceLeft(WORDS[k], rules.begin(page)), id);
