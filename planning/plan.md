@@ -12,7 +12,7 @@ A word game for people who like crosswords and word puzzles. Every topic needs a
 
 ## Roadmap
 
-Chosen by Enrico on 2026-12-30, each step can be played on its own:
+Enrico chose the first step on 2026-12-30, the other two are proposals. Each can be played on its own:
 
 1. **Masterpiece** → Phase 003: a second goal on every page
 2. **Daily page**, see the backlog
