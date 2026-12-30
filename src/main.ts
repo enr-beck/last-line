@@ -1,9 +1,11 @@
+import './calendar.ts';
 import {
   bestResults,
   dayName,
   drafts,
   openDay,
   openPage,
+  pageStates,
   prepareGame,
   resumePage,
   shufflePage,
@@ -29,27 +31,15 @@ function drawPages() {
     solved.filter(isMaster).length,
   );
   const day = today();
-  const result = best.get(day);
-  const dayState = begun.includes(day)
-    ? 'begun'
-    : !result
-      ? 'new'
-      : result.master
-        ? 'master'
-        : 'solved';
+  const stateOf = pageStates();
+  const dayState = stateOf(day);
   $('daily').className = dayState;
   $('daily').textContent = texts.start.daily(dayName(day));
   $('daily').setAttribute('aria-label', texts.start.dailyState(dayName(day), dayState));
   const buttons = pages.map(({ id }, i) => {
     const button = document.createElement('button');
     button.type = 'button';
-    const state = begun.includes(id)
-      ? 'begun'
-      : !solved.includes(id)
-        ? 'new'
-        : isMaster(id)
-          ? 'master'
-          : 'solved';
+    const state = stateOf(id);
     button.className = state;
     button.textContent = String(i + 1);
     button.setAttribute('aria-label', texts.start.page(i + 1, state));

@@ -6,14 +6,15 @@ After the six pages, there is no reason to come back tomorrow and nothing to com
 
 - **Page of the day:** a new one every midnight, the same for everyone in the same language
 - **Sharing:** the date and the letters left over, through the share menu of the device
+- **Calendar:** all days since the first one can be played later
 
-Out of scope: days in a row, a calendar of missed days, a ranking.
+Out of scope: days in a row, a ranking.
 
 ## Decisions
 
 - **Written down for a year, not made from the date:** otherwise every new word would change the pages, and players with different versions would get different ones. All of them together are about 12 kB compressed.
 - **After a year it starts again:** nobody has to add pages.
-- **The day of the player counts:** the page changes at their own midnight. The one of yesterday can still be finished if it was begun.
+- **The day of the player counts:** the page changes at their own midnight. Begun ones of earlier days can still be finished.
 - **About as difficult as the fixed pages 3 to 5:** at least 8 solutions with common words, and at most two topics from the day before.
 - **The shared text names no words,** and its link leads to wherever this game is played.
 
@@ -28,6 +29,7 @@ Out of scope: days in a row, a calendar of missed days, a ranking.
 ## Status log
 
 - 2026-12-30: Phase created and all work packages done.
+- 2026-12-30: Enrico also wanted to play earlier days, so the calendar was added before the merge.
 
 ## Open items
 

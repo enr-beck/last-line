@@ -1,5 +1,5 @@
 /* The game on the page: the lines, the type case, and all input. The rules are in src/rules.ts. */
-import { dailyPage, dayId, dayOf } from './daily.ts';
+import { dailyPage, dayId, dayOf, isPast } from './daily.ts';
 import { language, texts } from './i18n.ts';
 import { type FixedPage, PAGES } from './pages.ts';
 import {
@@ -49,16 +49,11 @@ const words = () => WORDS[language];
 const fixedPage = ({ topics, letters }: FixedPage): Page => ({ topics, stock: count([letters]) });
 const indexOf = (id: string | null) => PAGES[language].findIndex((page) => page.id === id);
 
-/* Today, and yesterday for whoever plays past midnight */
-function recentDays() {
-  const now = new Date();
-  return [now, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)].map(dayId);
-}
 export const today = () => dayId(new Date());
 
 const findPage = (id: string) =>
   PAGES[language].find((page) => page.id === id) ??
-  (recentDays().includes(id) ? dailyPage(language, id) : null);
+  (dayOf(id) && isPast(id, new Date()) ? dailyPage(language, id) : null);
 
 /* 30 December */
 export const dayName = (id: string) =>
@@ -102,6 +97,20 @@ export function drafts(): { id: string | null; round: Round }[] {
     const old = page && resume(words(), page, draft);
     return old ? [{ id, round: old }] : [];
   });
+}
+
+export type PageState = 'new' | 'begun' | 'solved' | 'master';
+/* What the start screen and the calendar show about fixed and daily pages */
+export function pageStates(): (id: string) => PageState {
+  const begun = new Set(drafts().map(({ id }) => id));
+  const best = bestResults();
+  /* Daily pages only have a result */
+  const solved = new Set([...solvedPages(), ...[...best.keys()].filter(dayOf)]);
+  return (id) => {
+    if (begun.has(id)) return 'begun';
+    if (!solved.has(id)) return 'new';
+    return best.get(id)?.master ? 'master' : 'solved';
+  };
 }
 
 /* Only after a change, so that a look at a new shuffled page does not replace the old one yet. */

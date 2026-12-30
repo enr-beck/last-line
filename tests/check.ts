@@ -11,7 +11,7 @@ import {
   newer,
   parseChangelog,
 } from '../src/changelog.ts';
-import { dailyLines, dailyPage, dayId, dayOf } from '../src/daily.ts';
+import { dailyLines, dailyPage, dayId, dayOf, isPast } from '../src/daily.ts';
 import { preferredLanguage } from '../src/i18n.ts';
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
 import { PAGES } from '../src/pages.ts';
@@ -118,6 +118,13 @@ for (const k of Object.keys(LANGUAGES) as LanguageId[]) {
 assert.equal(dayId(new Date(2027, 2, 5, 23, 59)), 'day-2027-03-05');
 assert.equal(dayId(dayOf('day-2027-03-05')!), 'day-2027-03-05');
 for (const id of ['de-12', 'day-2027-02-30', 'day-2027-3-5']) assert.equal(dayOf(id), null);
+{
+  const now = new Date(2027, 2, 5, 0, 5);
+  for (const id of ['day-2026-12-30', 'day-2027-01-01', 'day-2027-03-05'])
+    assert.ok(isPast(id, now), id);
+  for (const id of ['day-2026-12-29', 'day-2027-03-06', 'day-2028-01-01'])
+    assert.ok(!isPast(id, now), id);
+}
 
 /* ---------- Generator ---------- */
 for (const words of Object.values(WORDS))

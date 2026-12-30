@@ -104,6 +104,12 @@ const en: Texts = {
     drink: 'Drink',
     flower: 'Flower',
   },
+  calendar: {
+    title: 'Earlier days',
+    back: 'Back',
+    earlier: 'Earlier',
+    later: 'Later',
+  },
   changelog: {
     title: 'What’s new?',
     back: 'Back',

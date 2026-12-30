@@ -5,7 +5,7 @@ import type { FixedPage } from './pages.ts';
 import type { Topic } from './words/index.ts';
 
 /* The day of the first page. After the last one it starts again from the front, about a year later. */
-const FIRST = Date.UTC(2026, 11, 30);
+export const FIRST_DAY = new Date(2026, 11, 30, 12);
 const LENGTH = 24 * 60 * 60 * 1000;
 const ID = /^day-(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -29,11 +29,18 @@ export function dayOf(id: string): Date | null {
   return dayId(date) === id ? date : null;
 }
 
+/* Whether the page of this day can be played: from the first day until today */
+export const isPast = (id: string, now: Date) =>
+  id === dayId(now) || (id >= dayId(FIRST_DAY) && id < dayId(now));
+
+/* Every day has the same length there */
+const inUtc = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
 export function dailyPage(language: LanguageId, id: string): FixedPage | null {
   const date = dayOf(id);
   if (!date) return null;
   const list = dailyLines(language);
-  const days = (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - FIRST) / LENGTH;
+  const days = (inUtc(date) - inUtc(FIRST_DAY)) / LENGTH;
   /* Also right for a clock that is behind */
   const line = list[((days % list.length) + list.length) % list.length];
   if (!line) return null;

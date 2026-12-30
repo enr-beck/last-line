@@ -326,6 +326,51 @@ test('the page of the day can be solved and shared, and changes at midnight', as
   await state('5. März', left <= target ? 'master' : 'solved');
 });
 
+test('earlier daily pages can be played from the calendar', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 5, 12));
+  await page.goto('./');
+  const day = (n: number) => page.locator('#days button').nth(n - 1);
+  await page.locator('#open-calendar').click();
+  await expect(page.locator('#month')).toHaveText('Januar 2027');
+  await expect(page.locator('#later')).toBeDisabled();
+  await expect(page.locator('#days button')).toHaveCount(31);
+  await expect(day(5)).toHaveAttribute('aria-current', 'date');
+  await expect(day(5)).toBeEnabled();
+  await expect(day(6)).toBeDisabled();
+  /* The 1st of January 2027 is a Friday. */
+  await expect(day(1)).toHaveCSS('grid-column-start', '5');
+  await expectToFit(page);
+
+  await page.locator('#earlier').click();
+  await expect(page.locator('#month')).toHaveText('Dezember 2026');
+  await expect(page.locator('#earlier')).toBeDisabled();
+  await expect(day(29)).toBeDisabled();
+  await day(31).click();
+  await expect(page.locator('#sheet')).toHaveText('31. Dezember');
+  const { topics, letters } = dailyPage('de', 'day-2026-12-31')!;
+  const solution = solve(WORDS.de.common, topics, count([letters]), 1)[0]!;
+  for (const [i, topic] of topics.entries()) {
+    await type(page, solution[topic]!);
+    await page.keyboard.press('Enter');
+    if (i) continue;
+    /* A page of an earlier day also stays as it was left. */
+    await page.reload();
+    await page.locator('#open-calendar').click();
+    await page.locator('#earlier').click();
+    await expect(day(31)).toHaveClass('begun');
+    await day(31).click();
+    await expect(message(page)).toHaveText(de.game.resumed);
+  }
+  await expect(page.locator('#share')).toBeVisible();
+  await page.locator('#home').click();
+  await page.locator('#open-calendar').click();
+  await page.locator('#earlier').click();
+  await expect(day(31)).toHaveClass(/solved|master/);
+  await expect(day(30)).toHaveClass('new');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#open-calendar')).toBeFocused();
+});
+
 test('goes on with a page that is not finished', async ({ page }) => {
   const [first, second] = solutionOf('de', 2) as [string, string];
   await page.goto('./');

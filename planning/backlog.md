@@ -6,7 +6,7 @@ Format: `- [ ] **Short title** (origin): what and why, in 1–3 sentences; open 
 
 ## Ideas
 
-- [ ] **Series and calendar** (Phase 004): how many days in a row somebody has played, and going back to missed days. The results are already saved for each day.
+- [ ] **Days in a row** (Phase 004): how many days in a row somebody has played. The results are already saved for each day.
 - [ ] **Chapters** (Phase 003): six more pages each, with one new rule. First a blank letter that stands for any other, then a line with a letter that is given, then a topic that comes twice. One chapter at a time.
 
 ## Done and discarded

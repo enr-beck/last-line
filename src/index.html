@@ -33,6 +33,7 @@
       <div id="choices">
         <button type="button" class="go" id="play"></button>
         <button type="button" id="daily"></button>
+        <button type="button" id="open-calendar" data-t="calendar.title"></button>
       </div>
       <p id="progress"></p>
       <div id="sheets"></div>
@@ -83,11 +84,22 @@
       </details>
     </main>
 
+    <main id="calendar" hidden>
+      <button type="button" id="calendar-back" data-t="calendar.back"></button>
+      <h2 data-t="calendar.title"></h2>
+      <nav class="turn">
+        <button type="button" id="earlier" data-t="calendar.earlier"></button>
+        <b id="month" aria-live="polite"></b>
+        <button type="button" id="later" data-t="calendar.later"></button>
+      </nav>
+      <div id="days"></div>
+    </main>
+
     <main id="changelog" hidden>
       <button type="button" id="changelog-back" data-t="changelog.back"></button>
       <h2 data-t="changelog.title"></h2>
       <div id="versions"></div>
-      <nav id="pages">
+      <nav id="pages" class="turn">
         <button type="button" id="newer" data-t="changelog.newer"></button>
         <span id="page" aria-live="polite"></span>
         <button type="button" id="older" data-t="changelog.older"></button>

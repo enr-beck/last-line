@@ -107,6 +107,12 @@ const de = {
     drink: 'Getränk',
     flower: 'Blume',
   },
+  calendar: {
+    title: 'Frühere Tage',
+    back: 'Zurück',
+    earlier: 'Früher',
+    later: 'Später',
+  },
   changelog: {
     title: 'Was ist neu?',
     back: 'Zurück',
