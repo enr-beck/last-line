@@ -27,7 +27,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'Von leicht bis knifflig',
-        text: `${pages} feste Seiten werden Schritt für Schritt schwerer. Danach mischt dir das Spiel beliebig viele neue.`,
+        text: `${pages} feste Seiten werden Schritt für Schritt schwerer. Wer kaum Lettern übrig lässt, schafft ein Meisterstück. Danach mischt dir das Spiel beliebig viele neue.`,
       },
       {
         title: 'Geht das noch auf?',
@@ -63,7 +63,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'From easy to tricky',
-        text: `${pages} fixed pages get harder step by step. After that, the game shuffles as many new ones as you like.`,
+        text: `${pages} fixed pages get harder step by step. Leave hardly any letters over and it is a masterpiece. After that, the game shuffles as many new ones as you like.`,
       },
       {
         title: 'Can this still work out?',

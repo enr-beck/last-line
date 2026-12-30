@@ -2,7 +2,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { type LanguageId, LANGUAGES } from '../../src/lang/index.ts';
 import { PAGES } from '../../src/pages.ts';
-import { begin, count, easiest, solve } from '../../src/rules.ts';
+import { begin, count, easiest, goal, solve } from '../../src/rules.ts';
 import { type Topic, WORDS } from '../../src/words/index.ts';
 import { expectToFit, KEY, watchErrors } from './helpers.ts';
 import { compartment, play, solutionOf, tap, type } from './play.ts';
@@ -36,16 +36,23 @@ for (const [language, how] of [
     const all = PAGES[language].length;
     await page.goto('./');
     await page.locator('#language').selectOption(language);
-    await expect(progress(page)).toHaveText(texts.start.progress(0, all));
+    await expect(progress(page)).toHaveText(texts.start.progress(0, all, 0));
     await expectToFit(page);
     await page.locator('#play').click();
+    let masterpieces = 0;
     for (const [i, { topics, letters }] of PAGES[language].entries()) {
       await expect(page.locator('#sheet')).toHaveText(texts.game.page(i + 1));
       await expect(page.locator('#lines button')).toHaveCount(topics.length);
       await expectLinesAndCaseTogether(page);
       await play(page, language, i, how);
       const left = letters.length - solutionOf(language, i).join('').length;
-      await expect(message(page)).toHaveText(texts.game.solved(left));
+      const target = goal(WORDS[language], { topics, stock: count([letters]) })!;
+      const master = left <= target;
+      if (master) masterpieces++;
+      await expect(page.locator('#goal')).toHaveText(texts.game.goal(target));
+      await expect(message(page)).toHaveText(
+        master ? texts.game.masterpiece(left) : texts.game.solved(left),
+      );
       await expectToFit(page);
       await expectLinesAndCaseTogether(page);
       const next = page.locator('#next');
@@ -54,8 +61,9 @@ for (const [language, how] of [
       if (i < all - 1) await page.keyboard.press('Enter');
     }
     await page.locator('#home').click();
-    await expect(progress(page)).toHaveText(texts.start.progress(all, all));
-    await expect(page.locator('#sheets .done')).toHaveCount(all);
+    await expect(progress(page)).toHaveText(texts.start.progress(all, all, masterpieces));
+    await expect(page.locator('#sheets .master')).toHaveCount(masterpieces);
+    await expect(page.locator('#sheets .solved')).toHaveCount(all - masterpieces);
   });
 
 test('lines are written, deleted, set and opened again', async ({ page }) => {
@@ -135,7 +143,7 @@ test('tells whether the page can still work out, and gives a hint', async ({ pag
   await page.goto('./');
   await page.locator('#play').click();
   await page.locator('#check').click();
-  await expect(message(page)).toHaveText(de.game.works(all.length, 99));
+  await expect(message(page)).toHaveText(de.game.works(all.length, 99, true));
   const [topic] = topics as [Topic];
   const hinted = easiest(words, begin({ topics, stock }))![topic]!;
   await page.locator('#hint').click();
@@ -178,15 +186,15 @@ test('a shuffled page can be solved, and leads to the next one', async ({ page }
   await page.locator('#next').click();
   await expect(page.locator('#lines .set')).toHaveCount(0);
   await page.locator('#home').click();
-  await expect(progress(page)).toHaveText(de.start.progress(0, PAGES.de.length));
+  await expect(progress(page)).toHaveText(de.start.progress(0, PAGES.de.length, 0));
 });
 
 test('remembers solved pages for each language, and ignores broken data', async ({ page }) => {
   const expectSolved = async (language: LanguageId, n: number) => {
     await page.locator('#language').selectOption(language);
     const all = PAGES[language].length;
-    await expect(progress(page)).toHaveText(LANGUAGES[language].start.progress(n, all));
-    await expect(page.locator('#sheets .done')).toHaveCount(n);
+    await expect(progress(page)).toHaveText(LANGUAGES[language].start.progress(n, all, 0));
+    await expect(page.locator('#sheets .solved')).toHaveCount(n);
   };
   await page.goto('./');
   await page.locator('#play').click();
@@ -201,6 +209,61 @@ test('remembers solved pages for each language, and ignores broken data', async 
   await page.evaluate((key) => localStorage.setItem(key, '{"x":1}'), KEY + 'solved.de');
   await page.reload();
   await expectSolved('de', 0);
+});
+
+test('a masterpiece leaves few letters over, and stays one', async ({ page }) => {
+  const { id, topics, letters } = PAGES.de[0]!;
+  const stock = count([letters]);
+  const target = goal(WORDS.de, { topics, stock })!;
+  const left = (words: string[]) => letters.length - words.join('').length;
+  const all = solve(WORDS.de, topics, stock, 100)
+    .map((solution) => topics.map((topic) => solution[topic]!))
+    .sort((a, b) => left(a) - left(b));
+  const [best, worst] = [all[0]!, all.at(-1)!];
+  expect(left(best)).toBeLessThanOrEqual(target);
+  expect(left(worst)).toBeGreaterThan(target);
+  const set = async (words: string[]) => {
+    for (const text of words) {
+      await type(page, text);
+      await page.keyboard.press('Enter');
+    }
+  };
+  const all6 = PAGES.de.length;
+  /* Solved before there were masterpieces */
+  await page.addInitScript(
+    ([key, value]) => {
+      if (!localStorage.getItem(key!)) localStorage.setItem(key!, value!);
+    },
+    [KEY + 'solved.de', JSON.stringify([id])],
+  );
+  await page.goto('./');
+  const first = page.locator('#sheets button').first();
+  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 0));
+  await first.click();
+  await expect(message(page)).toHaveText(de.game.lines(topics.length));
+  await set(worst);
+  await expect(message(page)).toHaveText(de.game.solved(left(worst)));
+
+  await page.locator('#restart').click();
+  await set(best);
+  await expect(message(page)).toHaveText(de.game.masterpiece(left(best)));
+  await expectToFit(page);
+  await page.locator('#home').click();
+  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 1));
+  await expect(first).toHaveAttribute('aria-label', de.start.page(1, 'master'));
+
+  /* A worse result later changes nothing. */
+  await first.click();
+  await expect(message(page)).toHaveText(de.game.best(left(best)));
+  await set(worst);
+  await page.reload();
+  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 1));
+  await page.evaluate(
+    (key) => localStorage.setItem(key, '{"x":1,"' + 'de-12":7}'),
+    KEY + 'best.de',
+  );
+  await page.reload();
+  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 0));
 });
 
 test('goes on with a page that is not finished', async ({ page }) => {

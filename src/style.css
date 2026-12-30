@@ -129,8 +129,11 @@ body:has(#game:not([hidden], .solved)) #update {
   gap: 8px;
   margin-bottom: 24px;
 }
-#sheets .done::after {
+#sheets .solved::after {
   content: ' ✓';
+}
+#sheets .master::after {
+  content: ' ★';
 }
 
 #sheets .begun::after {
@@ -151,6 +154,11 @@ body:has(#game:not([hidden], .solved)) #update {
 #sheet {
   margin: 0;
   font-size: 26px;
+}
+#goal {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
 }
 #workshop {
   display: grid;
@@ -303,8 +311,17 @@ body:has(#game:not([hidden], .solved)) #update {
   #game {
     padding: 6px 12px 24px;
   }
+  .bar {
+    flex-wrap: nowrap;
+  }
+  #home {
+    flex-shrink: 0;
+  }
   #sheet {
     font-size: 21px;
+  }
+  #goal {
+    font-size: 14px;
   }
   #workshop {
     display: flex;

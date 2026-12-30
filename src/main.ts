@@ -1,4 +1,12 @@
-import { drafts, openPage, prepareGame, resumePage, shufflePage, solvedPages } from './game.ts';
+import {
+  bestResults,
+  drafts,
+  openPage,
+  prepareGame,
+  resumePage,
+  shufflePage,
+  solvedPages,
+} from './game.ts';
 import { chosenLanguage, fillLanguageMenu, language, texts, useLanguage } from './i18n.ts';
 import { PAGES } from './pages.ts';
 import { startServiceWorker, version } from './pwa.ts';
@@ -8,20 +16,28 @@ import { drawUnread } from './whats-new.ts';
 function drawPages() {
   const pages = PAGES[language];
   const solved = solvedPages();
+  const best = bestResults();
+  const isMaster = (id: string) => !!best.get(id)?.master;
   const begun = drafts().map(({ id }) => id);
   $('play').textContent = begun.length ? texts.start.resume : texts.start.play;
-  $('progress').textContent = texts.start.progress(solved.length, pages.length);
+  $('progress').textContent = texts.start.progress(
+    solved.length,
+    pages.length,
+    solved.filter(isMaster).length,
+  );
   const buttons = pages.map(({ id }, i) => {
     const button = document.createElement('button');
-    const done = solved.includes(id);
     button.type = 'button';
-    const open = begun.includes(id);
-    button.className = open ? 'begun' : done ? 'done' : '';
+    const state = begun.includes(id)
+      ? 'begun'
+      : !solved.includes(id)
+        ? 'new'
+        : isMaster(id)
+          ? 'master'
+          : 'solved';
+    button.className = state;
     button.textContent = String(i + 1);
-    button.setAttribute(
-      'aria-label',
-      texts.start.page(i + 1, open ? 'begun' : done ? 'solved' : 'new'),
-    );
+    button.setAttribute('aria-label', texts.start.page(i + 1, state));
     button.onclick = () => openPage(i);
     return button;
   });
@@ -52,7 +68,8 @@ function drawStart() {
 
 fillLanguageMenu($('language', HTMLSelectElement), drawStart);
 prepareGame();
-/* The page played last if it is not finished, otherwise the first unsolved page, or the first one if all are solved */
+/* The page played last if it is not finished, otherwise the first unsolved page, then the first one that is
+   no masterpiece yet, or the first one if all are */
 $('play').onclick = () => {
   const [last] = drafts();
   if (last) {
@@ -60,8 +77,10 @@ $('play').onclick = () => {
     return;
   }
   const solved = solvedPages();
+  const best = bestResults();
   const unsolved = PAGES[language].findIndex(({ id }) => !solved.includes(id));
-  openPage(Math.max(0, unsolved));
+  const open = PAGES[language].findIndex(({ id }) => !best.get(id)?.master);
+  openPage(Math.max(0, unsolved < 0 ? open : unsolved));
 };
 $('home').onclick = () => {
   drawStart();

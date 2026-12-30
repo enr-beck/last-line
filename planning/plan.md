@@ -10,6 +10,14 @@ A word game for people who like crosswords and word puzzles. Every topic needs a
 - **Every page has a solution with common words:** pages are made from a hidden solution plus a few spare letters. Rare words like SITAR count, but nobody has to know them.
 - **Difficulty:** measured as the share of possible first words that lead to a dead end, from about a fifth on the first page to about three quarters on the last. The number of solutions falls evenly at the same time, from more than 80 to less than 25, and so does the number of those with common words, from more than 40 to about 10.
 
+## Roadmap
+
+Enrico chose the first step on 2026-12-30, the other two are proposals. Each can be played on its own:
+
+1. **Masterpiece** → Phase 003: a second goal on every page
+2. **Daily page**, see the backlog
+3. **Chapters** with a rule of their own, see the backlog
+
 ## Phase index
 
 One file per phase, created with the skill `new-phase`. Small changes need none.
@@ -18,3 +26,4 @@ One file per phase, created with the skill `new-phase`. Small changes need none.
 |---|---|---|---|
 | 001 | [phase-001-prototype-into-src.md](phase-001-prototype-into-src.md) | Last Line replaces the example game | done |
 | 002 | [phase-002-ready-for-testers.md](phase-002-ready-for-testers.md) | The first testers can play it and report back | in progress |
+| 003 | [phase-003-masterpiece.md](phase-003-masterpiece.md) | Every page has a second goal | done |

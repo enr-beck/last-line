@@ -12,8 +12,13 @@ const en: Texts = {
     resume: 'Continue',
     resumeShuffled: 'Shuffled page, begun',
     language: 'Language',
-    progress: (n, all) => `${n} of ${all} pages set`,
-    page: (n, state) => `Page ${n}${{ new: '', begun: ', begun', solved: ', set' }[state]}`,
+    progress: (n, all, masterpieces) =>
+      `${n} of ${all} pages set` +
+      (masterpieces
+        ? `, ${masterpieces} ${masterpieces === 1 ? 'masterpiece' : 'masterpieces'}`
+        : ''),
+    page: (n, state) =>
+      `Page ${n}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
     shuffle: 'Shuffle',
     version: (v) => `Version ${v}`,
   },
@@ -22,6 +27,8 @@ const en: Texts = {
     page: (n) => `Page ${n}`,
     shuffled: 'Shuffled page',
     lines: (n) => `${n} lines, one type case.`,
+    goal: (n) => (n ? `Masterpiece: at most ${n} left` : 'Masterpiece: none left'),
+    best: (left) => `Your best result: ${left} ${left === 1 ? 'letter' : 'letters'} left.`,
     resumed: 'Go on where you left off. “Start over” begins from scratch.',
     typeCase: 'Type case',
     letter: (letter, n) => `${letter}, ${n} left`,
@@ -39,14 +46,17 @@ const en: Texts = {
     unknown: (word, topic) => `${word} is not in the list for “${topic}”.`,
     wordSet: (word) => `${word} is set.`,
     solved: (left) => `The page is set, with ${left} ${left === 1 ? 'letter' : 'letters'} left.`,
+    masterpiece: (left) =>
+      `A masterpiece! ${left ? `Only ${left} ${left === 1 ? 'letter' : 'letters'}` : 'No letters'} left.`,
     report: 'Report word',
     reportText: (word, topic) => `Missing word in “Last Line” (English): ${word}, topic “${topic}”`,
     reportCopied: 'The report is copied. Send it to the person who gave you the game.',
     restarted: 'All letters are back in the type case.',
-    works: (n, limit) =>
-      n === 1
+    works: (n, limit, masterpiece) =>
+      (n === 1
         ? 'Yes, with the lines that are set there is one solution left.'
-        : `Yes, with the lines that are set there are ${n > limit ? `over ${limit}` : n} solutions left.`,
+        : `Yes, with the lines that are set there are ${n > limit ? `over ${limit}` : n} solutions left.`) +
+      (masterpiece ? ' A masterpiece is still possible, too.' : ''),
     deadEnd: 'No, this cannot work out any more. A line that is set has to go.',
     noHint: 'No hint possible: this cannot work out any more. Open a line that is set first.',
     startsWith: (topic, letter, length) =>
@@ -60,6 +70,8 @@ const en: Texts = {
       'Change the line with the arrow keys or by tapping it. “Delete” opens a line again that is set.',
     words:
       'Words count if they are in the built-in list, in their basic form and without spaces and hyphens. British and American spellings are both right.',
+    masterpiece:
+      'A masterpiece leaves as few letters as possible. How many it may be at most is at the top of the page. Common words are always enough.',
   },
   topics: {
     colour: 'Colour',

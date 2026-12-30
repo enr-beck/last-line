@@ -179,6 +179,43 @@ for (const words of Object.values(WORDS))
   assert.equal(hint('X'), undefined);
 }
 
+/* ---------- Masterpiece ---------- */
+{
+  const words = WORDS.de;
+  for (const [k, pages] of Object.entries(PAGES) as [LanguageId, (typeof PAGES)[LanguageId]][])
+    for (const { id, topics, letters } of pages) {
+      const page = { topics, stock: rules.count([letters]) };
+      const all = rules.solve(WORDS[k].common, topics, page.stock, 100);
+      const left = all.map((found) => letters.length - Object.values(found).join('').length);
+      assert.equal(rules.goal(WORDS[k], page), Math.min(...left), id);
+      assert.ok(Math.max(...left) > Math.min(...left), `${id}: every solution is a masterpiece`);
+      assert.ok(rules.masterpieceLeft(WORDS[k], rules.begin(page)), id);
+    }
+
+  /* GEIGE leaves the least of the common words, SITAR and GONG do not count for the goal. */
+  const topics: Topic[] = ['instrument', 'number'];
+  const start = rules.begin({ topics, stock: rules.count(['GEIGE', 'HORN', 'ELF']) });
+  assert.equal(rules.goal(words, start.page), 4);
+  const set = (text: string) =>
+    rules.setLine(words, Array.from(text).reduce(rules.add, rules.select(start, 0)))!;
+  assert.ok(rules.masterpieceLeft(words, set('GEIGE')));
+  assert.ok(!rules.masterpieceLeft(words, set('HORN')));
+  assert.equal(rules.leftover(set('GEIGE')), 7);
+  const rare = rules.begin({ topics, stock: rules.count(['SITAR', 'ELF']) });
+  assert.equal(rules.goal(words, rare.page), null, 'no goal without common words');
+  assert.ok(!rules.masterpieceLeft(words, rare));
+
+  assert.deepEqual(rules.readBest({ left: 3, master: true }), { left: 3, master: true });
+  assert.deepEqual(rules.readBest({ left: 3 }), { left: 3, master: false });
+  for (const broken of [null, 3, [], {}, { left: '3' }, { left: -1 }, { left: 1.5 }])
+    assert.equal(rules.readBest(broken), null);
+  assert.deepEqual(rules.better(null, { left: 5, master: false }), { left: 5, master: false });
+  assert.deepEqual(rules.better({ left: 3, master: true }, { left: 5, master: false }), {
+    left: 3,
+    master: true,
+  });
+}
+
 /* ---------- Languages ---------- */
 {
   assert.equal(preferredLanguage(['fr-FR', 'de-AT', 'en']), 'de');

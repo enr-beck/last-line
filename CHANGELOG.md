@@ -2,6 +2,16 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.7] - 2026-12-30 15:50 UTC - Masterpieces
+
+<!-- highlight -->
+
+### Added
+
+- Every page has a second goal: leave as few letters over as you can, and it becomes a masterpiece. ([#9](https://github.com/enr-beck/last-line/pull/9))
+- The start screen marks your masterpieces, and the game remembers your best result on each of the six pages. ([#9](https://github.com/enr-beck/last-line/pull/9))
+- “Can this still work out?” also tells you whether a masterpiece is still possible. ([#9](https://github.com/enr-beck/last-line/pull/9))
+
 ## [0.1.6] - 2026-12-30 15:41 UTC - A steadier climb
 
 ### Changed
