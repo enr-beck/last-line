@@ -27,6 +27,8 @@ What players notice in Last Line, newest version first. The game shows this file
 
 ## [0.1.1] - 2026-12-29 22:02 UTC - The type case is open
 
+<!-- highlight -->
+
 ### Added
 
 - Six pages, from easy to difficult. Find a word for every topic before you run out of letters. ([#2](https://github.com/enr-beck/last-line/pull/2))
