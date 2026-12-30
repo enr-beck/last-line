@@ -1,8 +1,8 @@
 /* What softcapgames.com says about the game. Numbers come from the code, so they are always right. */
 import type { LanguageId } from '../src/lang/index.ts';
-import { PAGES } from '../src/pages.ts';
+import { allPages } from '../src/pages.ts';
 
-const pages = PAGES.de.length;
+const pages = allPages('de').length;
 
 interface WebsiteTexts {
   /* On the start page of the website, too */
@@ -27,7 +27,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'Von leicht bis knifflig',
-        text: `${pages} feste Seiten werden Schritt für Schritt schwerer. Wer kaum Lettern übrig lässt, schafft ein Meisterstück. Danach gibt es jeden Tag eine neue Seite für alle, und das Spiel mischt dir beliebig viele weitere.`,
+        text: `${pages} feste Seiten werden in jedem Kapitel Schritt für Schritt schwerer. Im zweiten hilft dir ein Blindstück, das für jeden Buchstaben steht. Wer kaum Lettern übrig lässt, schafft ein Meisterstück. Danach gibt es jeden Tag eine neue Seite für alle, und das Spiel mischt dir beliebig viele weitere.`,
       },
       {
         title: 'Geht das noch auf?',
@@ -63,7 +63,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'From easy to tricky',
-        text: `${pages} fixed pages get harder step by step. Leave hardly any letters over and it is a masterpiece. After that, there is a new page for everyone every day, and the game shuffles as many more as you like.`,
+        text: `${pages} fixed pages get harder step by step in each chapter. In the second one, a blank helps you that stands for any letter. Leave hardly any letters over and it is a masterpiece. After that, there is a new page for everyone every day, and the game shuffles as many more as you like.`,
       },
       {
         title: 'Can this still work out?',

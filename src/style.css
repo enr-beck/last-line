@@ -150,6 +150,22 @@ body:has(#game:not([hidden], .solved)) #update {
   content: ' …';
 }
 
+#chapters {
+  max-width: 320px;
+  margin-top: 24px;
+}
+#chapter {
+  margin: 0;
+  font-size: 24px;
+}
+#rule:empty {
+  display: none;
+}
+#rule,
+#progress {
+  margin: 12px 0;
+}
+
 /* The calendar */
 #days {
   display: grid;
@@ -311,14 +327,34 @@ body:has(#game:not([hidden], .solved)) #update {
     Georgia,
     serif;
 }
-#case [aria-disabled='true'] {
+#case .empty {
   background: var(--hole);
   box-shadow: inset 3px 4px 0 var(--hole-shadow);
   color: var(--hole-ink);
+}
+#case [aria-disabled='true'] {
   cursor: default;
 }
-#case [aria-disabled='true'] i {
+#case .empty i {
   color: var(--hole-ink);
+}
+/* As long as the blank is free, it can fill any empty compartment. */
+#case.blank-free .empty {
+  color: var(--metal-dark);
+}
+#case #blank {
+  grid-column: 1 / -1;
+  height: 36px;
+  padding: 0 8px;
+  font:
+    600 16px/1 'Zilla Slab',
+    Georgia,
+    serif;
+}
+/* The letter that the blank stands for */
+#lines u {
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
 }
 #controls {
   grid-area: controls;

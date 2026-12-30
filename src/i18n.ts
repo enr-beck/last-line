@@ -24,7 +24,7 @@ export function chosenLanguage(): LanguageId {
 export let language: LanguageId;
 export let texts: Texts;
 
-/* Also fills in everything in the page that has data-t="path.to.text" */
+/* Also fills in everything in the page that has data-t="path.to.text", and names what has data-label */
 export function useLanguage(k: LanguageId) {
   language = k;
   texts = LANGUAGES[k];
@@ -33,10 +33,15 @@ export function useLanguage(k: LanguageId) {
   /* The installed app takes its name from here. */
   const manifest = document.getElementById('manifest') as HTMLLinkElement | null;
   if (manifest) manifest.href = `./manifest.${k}.webmanifest`;
-  for (const el of document.querySelectorAll<HTMLElement>('[data-t]'))
-    el.textContent = (el.dataset.t ?? '')
+  const textAt = (path = '') =>
+    path
       .split('.')
       .reduce<unknown>((o, key) => (o as Record<string, unknown>)[key], texts) as string;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-t]'))
+    el.textContent = textAt(el.dataset.t);
+  /* Buttons that only show a sign */
+  for (const el of document.querySelectorAll<HTMLElement>('[data-label]'))
+    el.setAttribute('aria-label', textAt(el.dataset.label));
   /* They open in a tab of their own, so that the installed app does not turn into the website */
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-legal]')) {
     const page = link.dataset.legal as keyof Texts['legal'];

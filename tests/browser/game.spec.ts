@@ -2,7 +2,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { dailyPage } from '../../src/daily.ts';
 import { type LanguageId, LANGUAGES } from '../../src/lang/index.ts';
-import { PAGES } from '../../src/pages.ts';
+import { allPages, BLANK_PAGES, PAGES } from '../../src/pages.ts';
 import { begin, count, easiest, goal, solve } from '../../src/rules.ts';
 import { type Topic, WORDS } from '../../src/words/index.ts';
 import { expectToFit, KEY, watchErrors } from './helpers.ts';
@@ -34,14 +34,16 @@ for (const [language, how] of [
 ] as const)
   test(`all fixed pages can be solved one after the other, ${language}`, async ({ page }) => {
     const texts = LANGUAGES[language];
-    const all = PAGES[language].length;
+    const pages = allPages(language);
+    const all = pages.length;
+    const chapter = PAGES[language].length;
     await page.goto('./');
     await page.locator('#language').selectOption(language);
-    await expect(progress(page)).toHaveText(texts.start.progress(0, all, 0));
+    await expect(progress(page)).toHaveText(texts.start.progress(0, chapter, 0));
     await expectToFit(page);
     await page.locator('#play').click();
-    let masterpieces = 0;
-    for (const [i, { topics, letters }] of PAGES[language].entries()) {
+    const masterpieces = [0, 0];
+    for (const [i, { topics, letters }] of pages.entries()) {
       await expect(page.locator('#sheet')).toHaveText(texts.game.page(i + 1));
       await expect(page.locator('#lines button')).toHaveCount(topics.length);
       await expectLinesAndCaseTogether(page);
@@ -49,7 +51,7 @@ for (const [language, how] of [
       const left = letters.length - solutionOf(language, i).join('').length;
       const target = goal(WORDS[language], { topics, stock: count([letters]) })!;
       const master = left <= target;
-      if (master) masterpieces++;
+      if (master) masterpieces[i < chapter ? 0 : 1]!++;
       await expect(page.locator('#goal')).toHaveText(texts.game.goal(target));
       await expect(message(page)).toHaveText(
         master ? texts.game.masterpiece(left) : texts.game.solved(left),
@@ -62,9 +64,15 @@ for (const [language, how] of [
       if (i < all - 1) await page.keyboard.press('Enter');
     }
     await page.locator('#home').click();
-    await expect(progress(page)).toHaveText(texts.start.progress(all, all, masterpieces));
-    await expect(page.locator('#sheets .master')).toHaveCount(masterpieces);
-    await expect(page.locator('#sheets .solved')).toHaveCount(all - masterpieces);
+    /* The chapter of the last page is open. */
+    for (const n of [1, 0]) {
+      const stars = masterpieces[n]!;
+      await expect(page.locator('#chapter')).toHaveText(texts.start.chapter(n + 1));
+      await expect(progress(page)).toHaveText(texts.start.progress(chapter, chapter, stars));
+      await expect(page.locator('#sheets .master')).toHaveCount(stars);
+      await expect(page.locator('#sheets .solved')).toHaveCount(chapter - stars);
+      if (n) await page.locator('#previous-chapter').click();
+    }
   });
 
 test('lines are written, deleted, set and opened again', async ({ page }) => {
@@ -265,6 +273,44 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
   );
   await page.reload();
   await expect(progress(page)).toHaveText(de.start.progress(1, all6, 0));
+});
+
+test('chapter 2 has a blank that stands for a missing letter', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#previous-chapter')).toBeDisabled();
+  await page.locator('#next-chapter').click();
+  await expect(page.locator('#chapter')).toHaveText(de.start.chapter(2));
+  await expect(page.locator('#rule')).toHaveText(de.start.rules[1]!);
+  await expect(page.locator('#next-chapter')).toBeDisabled();
+  await expectToFit(page);
+  const { letters } = BLANK_PAGES.de[5]!;
+  const missing = Array.from(WORDS.de.letters).filter((letter) => !letters.includes(letter));
+  const [first, second] = missing as [string, string];
+  await page.locator('#sheets button').nth(5).click();
+  await expect(page.locator('#sheet')).toHaveText(de.game.page(12));
+  await expect(message(page)).toHaveText(de.game.blankFree);
+  await expectLinesAndCaseTogether(page);
+  const blank = page.locator('#blank');
+  await expect(blank).toHaveText(de.game.blank);
+
+  await tap(page, first);
+  await expect(message(page)).toHaveText(de.game.blankUsed(first));
+  await expect(blank).toHaveText(de.game.blankAs(first));
+  await expect(line(page, 0).locator('u')).toHaveText(first);
+  await expectToFit(page);
+  await expectLinesAndCaseTogether(page);
+  /* There is only one. */
+  await compartment(page, second).click({ force: true });
+  await expect(message(page)).toHaveText(de.game.missing(second));
+  await page.reload();
+  await page.locator('#play').click();
+  await expect(line(page, 0).locator('u')).toHaveText(first);
+  await page.keyboard.press('Backspace');
+  await expect(blank).toHaveText(de.game.blank);
+  await blank.click();
+  await expect(message(page)).toHaveText(de.game.blankFree);
+  await page.locator('#home').click();
+  await expect(page.locator('#chapter')).toHaveText(de.start.chapter(2));
 });
 
 test('the page of the day can be solved and shared, and changes at midnight', async ({ page }) => {

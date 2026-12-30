@@ -20,6 +20,11 @@ const de = {
     daily: (day: string) => `Seite des Tages, ${day}`,
     dailyState: (day: string, state: 'new' | 'begun' | 'solved' | 'master') =>
       `Seite des Tages, ${day}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
+    chapter: (n: number) => `Kapitel ${n}`,
+    /* The rule of each chapter, the first one has none */
+    rules: ['', 'Das Blindstück: Eine leere Letter steht für jeden Buchstaben.'],
+    previousChapter: 'Voriges Kapitel',
+    nextChapter: 'Nächstes Kapitel',
     shuffle: 'Neu mischen',
     version: (v: string) => `Version ${v}`,
   },
@@ -35,6 +40,12 @@ const de = {
     resumed: 'Weiter, wo du aufgehört hast. Mit „Seite neu“ fängst du von vorn an.',
     typeCase: 'Setzkasten',
     letter: (letter: string, n: number) => `${letter}, noch ${n}`,
+    letterAsBlank: (letter: string) => `${letter}, keins mehr, mit dem Blindstück möglich`,
+    blank: 'Blindstück',
+    blankAs: (letter: string) => `Blindstück steht für ${letter}`,
+    blankFree: 'Fehlt dir ein Buchstabe? Tippe ihn trotzdem an, das Blindstück springt einmal ein.',
+    blankUsed: (letter: string) =>
+      `Das Blindstück steht jetzt für ${letter}. Lösche den Buchstaben, dann ist es wieder frei.`,
     isSet: 'gesetzt',
     set: 'Zeile setzen',
     delete: 'Löschen',
@@ -81,6 +92,8 @@ const de = {
       'Mit den Pfeiltasten oder durch Antippen wechselst du die Zeile. „Löschen“ öffnet eine gesetzte Zeile wieder.',
     words:
       'Es zählen die Wörter aus der eingebauten Liste, in der Grundform und ohne Leerzeichen und Bindestriche.',
+    blank:
+      'In Kapitel 2 liegt ein Blindstück im Kasten. Es springt für einen Buchstaben ein, der fehlt, und ist unterstrichen.',
     masterpiece:
       'Ein Meisterstück lässt möglichst wenige Lettern übrig. Wie viele es höchstens sein dürfen, steht oben auf der Seite. Es geht immer mit geläufigen Wörtern.',
   },

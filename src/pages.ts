@@ -1,16 +1,17 @@
-/* The fixed pages, from easy to difficult. Each language has its own, because they only work with its words.
+/* The fixed pages in chapters, each from easy to difficult. Each language has its own, because they only work with its words.
    npm run pages finds new ones. Solved pages are saved under their id, so another page needs a new one,
-   that was never used before: de-1 to de-15 and en-1 to en-16 are taken. */
+   that was never used before: de-1 to de-21 and en-1 to en-22 are taken. */
 import type { LanguageId } from './lang/index.ts';
 import type { Topic } from './words/index.ts';
 
 export interface FixedPage {
   id: string;
   topics: readonly Topic[];
-  /* What is in the type case */
+  /* What is in the type case, * is a blank */
   letters: string;
 }
 
+/* Chapter 1, without any special rule */
 export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
   de: [
     {
@@ -77,3 +78,74 @@ export const PAGES: Readonly<Record<LanguageId, readonly FixedPage[]>> = {
     },
   ],
 };
+
+/* Chapter 2: a blank stands for any letter, and no page works out without it. */
+export const BLANK_PAGES: typeof PAGES = {
+  de: [
+    {
+      id: 'de-16',
+      topics: ['country', 'clothes', 'colour'],
+      letters: 'AACEHHHILLLMNNNOSSSTTTU*',
+    },
+    {
+      id: 'de-17',
+      topics: ['job', 'furniture', 'colour', 'number'],
+      letters: 'CEEEFGIIIKLLOOPRRSSTVWZ*',
+    },
+    {
+      id: 'de-18',
+      topics: ['bird', 'number', 'month', 'vegetable'],
+      letters: 'AAAACEEHHJJLLNNNNNOORSSTUUW*',
+    },
+    {
+      id: 'de-19',
+      topics: ['drink', 'vegetable', 'colour', 'planet', 'weekday'],
+      letters: 'AEEEEEEFGGIIIJKKOPPPRRRRSSSTTTUU*',
+    },
+    {
+      id: 'de-20',
+      topics: ['drink', 'capital', 'instrument', 'month', 'clothes'],
+      letters: 'BCEEEEEEEEHHIIIKLLLLMMNNORSWZ*',
+    },
+    {
+      id: 'de-21',
+      topics: ['relative', 'fruit', 'number', 'capital', 'planet', 'job'],
+      letters: 'AABCDDDEEEEEEEEHHHIIMMMMNRRRRRUZ*',
+    },
+  ],
+  en: [
+    {
+      id: 'en-17',
+      topics: ['country', 'tree', 'planet'],
+      letters: 'AACCDEEEEHKLLMNNPRRRTUY*',
+    },
+    {
+      id: 'en-18',
+      topics: ['flower', 'number', 'instrument', 'colour'],
+      letters: 'CCDDDEEGGHIIILLNOOOORRTTTTV*',
+    },
+    {
+      id: 'en-19',
+      topics: ['month', 'job', 'tree', 'number'],
+      letters: 'AACEEEEEGLLLNNNOORSSTTUUV*',
+    },
+    {
+      id: 'en-20',
+      topics: ['country', 'relative', 'instrument', 'capital', 'colour'],
+      letters: 'CCCDEEEEEEGIKLLLMNOORRSSUUUW*',
+    },
+    {
+      id: 'en-21',
+      topics: ['instrument', 'country', 'mammal', 'weekday', 'relative'],
+      letters: 'AAABDDDEEEEIKKNNNSSSTTTUUUWY*',
+    },
+    {
+      id: 'en-22',
+      topics: ['job', 'capital', 'drink', 'colour', 'body', 'fruit'],
+      letters: 'BDDEEIIIIKKLLLMMMMNSTTTUUVYY*',
+    },
+  ],
+};
+
+export const chapters = (language: LanguageId) => [PAGES[language], BLANK_PAGES[language]];
+export const allPages = (language: LanguageId) => chapters(language).flat();

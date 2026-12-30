@@ -2,6 +2,9 @@
    so that tests/check.ts can try them. */
 import type { Topic, Words } from './words/index.ts';
 
+/* The blank: a letter without a picture that stands for any other one. In a stock, it counts like a letter. */
+export const BLANK = '*';
+
 /* How often each letter is there */
 export type Stock = Readonly<Record<string, number>>;
 export interface Page {
@@ -39,12 +42,23 @@ export function count(texts: readonly string[]): Stock {
   return stock;
 }
 
-export const fits = (word: string, stock: Stock) =>
-  letters(word).every(([letter, n]) => n <= (stock[letter] ?? 0));
+/* Blanks stand in for letters that are missing. */
+export function fits(word: string, stock: Stock) {
+  let blanks = stock[BLANK] ?? 0;
+  return letters(word).every(([letter, n]) => {
+    const missing = n - (stock[letter] ?? 0);
+    if (missing > 0) blanks -= missing;
+    return blanks >= 0;
+  });
+}
 
 function without(stock: Stock, text: string): Stock {
   const rest = { ...stock };
-  for (const letter of text) rest[letter] = (rest[letter] ?? 0) - 1;
+  for (const letter of text) {
+    /* A blank is only taken if there is no other way, and is free again as soon as it is not needed. */
+    const from = rest[letter] ? letter : BLANK;
+    rest[from] = (rest[from] ?? 0) - 1;
+  }
   return rest;
 }
 
@@ -116,8 +130,14 @@ function pick<T>(list: readonly T[], random: () => number): T {
 }
 
 /* The letters of a hidden solution plus a few spare ones, so there is always a solution, and one with
-   common words. */
-export function makePage(words: Words, lines: number, spare: number, random: () => number): Page {
+   common words. On a page with a blank, it takes the place of one of these letters. */
+export function makePage(
+  words: Words,
+  lines: number,
+  spare: number,
+  random: () => number,
+  blank = false,
+): Page {
   const all = Object.keys(words.topics) as Topic[];
   const topics = new Set<Topic>();
   while (topics.size < lines) topics.add(pick(all, random));
@@ -129,7 +149,10 @@ export function makePage(words: Words, lines: number, spare: number, random: () 
     ),
   );
   const extra = Array.from({ length: spare }, () => pick(Array.from(words.spare), random));
-  return { topics: [...topics], stock: count([...hidden, ...extra]) };
+  const text = hidden.join('');
+  const gone = blank ? Math.floor(random() * text.length) : -1;
+  const letters = blank ? text.slice(0, gone) + BLANK + text.slice(gone + 1) : text;
+  return { topics: [...topics], stock: count([letters, ...extra]) };
 }
 
 /* A new page with a few dead ends, and with neither just one solution nor very many */
@@ -167,8 +190,29 @@ export const select = (round: Round, active: number): Round =>
 /* Why a letter cannot be added: the line is set, all of this letter are used, or the page has none */
 export function refusal(round: Round, letter: string): 'set' | 'used' | 'missing' | null {
   if (activeLine(round)?.set) return 'set';
-  if (!round.page.stock[letter]) return 'missing';
-  return left(round)[letter] ? null : 'used';
+  const free = left(round);
+  if (free[letter] || free[BLANK]) return null;
+  return round.page.stock[letter] ? 'used' : 'missing';
+}
+
+export interface Place {
+  line: number;
+  at: number;
+  letter: string;
+}
+/* The letters that blanks stand for at the moment. The letter that was typed last counts as the missing one. */
+export function blanks(round: Round): Place[] {
+  const rest: Record<string, number> = { ...round.page.stock };
+  const order = round.lines.map((_, i) => i);
+  const rank = (i: number) => (i === round.active ? 2 : round.lines[i]?.set ? 0 : 1);
+  order.sort((a, b) => rank(a) - rank(b) || a - b);
+  const found: Place[] = [];
+  for (const line of order)
+    Array.from(round.lines[line]?.text ?? '').forEach((letter, at) => {
+      if (rest[letter]) rest[letter]--;
+      else found.push({ line, at, letter });
+    });
+  return found;
 }
 
 export const add = (round: Round, letter: string): Round =>
