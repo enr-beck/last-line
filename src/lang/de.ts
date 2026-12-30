@@ -17,7 +17,7 @@ const de = {
         : ''),
     page: (n: number, state: 'new' | 'begun' | 'solved' | 'master') =>
       `Seite ${n}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
-    daily: (day: string) => `Seite des Tages, ${day}`,
+    daily: 'Seite des Tages',
     dailyState: (day: string, state: 'new' | 'begun' | 'solved' | 'master') =>
       `Seite des Tages, ${day}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
     chapter: (n: number) => `Kapitel ${n}`,

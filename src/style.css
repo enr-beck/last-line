@@ -6,13 +6,18 @@
   --ink: light-dark(#1b1713, #f8ecd0);
   --line: light-dark(#1b1713, #a08a5c);
   --hover: light-dark(#ffd050, #3a3024);
-  --go: light-dark(#1b1713, #f2b51d);
-  --go-ink: light-dark(#ffffff, #1b1713);
+  --go: #c4281e;
+  --go-ink: #ffffff;
   --focus: light-dark(#8c1d17, #ffd97a);
   --shadow: light-dark(#1b1713, #000000);
-  /* The lines on the paper */
-  --active: light-dark(#fbe3a0, #4d3c14);
-  --set: light-dark(#b3261e, #ff9b8c);
+  /* Printed paper stays paper in the dark, only a little dimmer */
+  --paper: light-dark(#fffdf7, #f4ead2);
+  --paper-ink: #1b1713;
+  --paper-focus: #1c4fa0;
+  --empty: #d9cfb8;
+  --active: #fbe3a0;
+  --print: #b8231a;
+  --seal-ink: #ffd97a;
   /* The type case looks almost the same in both */
   --wood: light-dark(#6e3b1f, #5a2f18);
   --hole: light-dark(#4d2713, #3a1d0d);
@@ -23,6 +28,9 @@
   --metal-shadow: #8d887b;
   --metal-ink: #1b1713;
   --metal-count: #9c1d16;
+  --brass: #f3d98f;
+  --brass-dark: #d2ac52;
+  --brass-shadow: #8f6f25;
   --mark: #1b1713;
   --mark-ink: #ffd050;
   --added: light-dark(#23714a, #7fd8a5);
@@ -57,9 +65,6 @@ h2 {
     serif;
   overflow-wrap: anywhere;
 }
-h1 {
-  font-size: 44px;
-}
 b,
 h3,
 h4,
@@ -71,7 +76,7 @@ select {
   min-height: 44px;
   padding: 8px 16px;
   border: 2px solid var(--line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--back);
   color: inherit;
   font: inherit;
@@ -97,6 +102,7 @@ a {
 .go {
   border-color: transparent;
   background: var(--go);
+  box-shadow: 4px 4px 0 var(--shadow);
   color: var(--go-ink);
   font-weight: 600;
 }
@@ -104,7 +110,7 @@ footer {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  margin-top: 32px;
+  width: 100%;
   font-size: 15px;
 }
 
@@ -122,37 +128,124 @@ body:has(#game:not([hidden], .solved)) #update {
   display: none;
 }
 
+/* Type: the title, and the letters in the lines */
+#title i,
+#lines button:not(.set) > span > * {
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--metal), var(--metal-dark));
+  box-shadow: inset -3px -4px 0 var(--metal-shadow);
+  color: var(--metal-ink);
+  font:
+    400 1em/1 'Alfa Slab One',
+    Georgia,
+    serif;
+}
+
 /* Start screen */
-#choices,
-#sheets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 24px;
+#start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+#start p {
+  margin: 0;
+  text-wrap: pretty;
+}
+#about {
+  container-type: inline-size;
+}
+#title {
+  display: grid;
+  gap: 1.6cqw;
+  margin: 0 7px 28px 0;
+  padding: 2.6cqw;
+  border-radius: 6px;
+  background: var(--wood);
+  box-shadow: 7px 7px 0 var(--shadow);
+  text-transform: uppercase;
+}
+#title > span {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 1.6cqw;
+}
+#title > span > span {
+  height: min(24cqw, calc(108cqw / var(--columns)));
+  border-radius: 3px;
+  background: var(--hole);
+  box-shadow: inset 3px 4px 0 var(--hole-shadow);
+}
+#title i {
+  height: 100%;
+  font-size: min(16cqw, calc(69cqw / var(--columns)));
+}
+#title > :last-child i {
+  color: var(--print);
+}
+#title > :last-child > :nth-last-child(1 of :has(i)) i {
+  transform: translate(14%, 11%) rotate(11deg);
 }
 #choices {
-  margin-bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-self: start;
+  container-type: inline-size;
 }
-#daily.solved::after,
-#days .solved::after,
-#sheets .solved::after {
-  content: ' ✓';
+#play {
+  padding: 12px 14px;
+  line-height: 1.15;
+  text-align: left;
 }
-#daily.master::after,
-#days .master::after,
-#sheets .master::after {
-  content: ' ★';
+#play b {
+  display: block;
+  font:
+    400 min(28px, 5.8cqw) / 1.15 'Alfa Slab One',
+    Georgia,
+    serif;
+  overflow-wrap: anywhere;
 }
-
-#daily.begun::after,
-#days .begun::after,
-#sheets .begun::after {
-  content: ' …';
+#play small {
+  font-size: 16px;
 }
-
-#chapters {
-  max-width: 320px;
-  margin-top: 24px;
+/* A leaf of a calendar */
+#daily {
+  position: relative;
+  grid-area: 1 / 2 / 3 / 3;
+  padding: 10px 4px;
+  border: 0;
+  border-top: 12px solid var(--go);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--shadow);
+  color: var(--paper-ink);
+  line-height: 1.15;
+}
+#daily > * {
+  display: block;
+}
+#daily small {
+  font-size: 15px;
+}
+#daily b {
+  font:
+    400 52px/1 'Alfa Slab One',
+    Georgia,
+    serif;
+}
+#days .solved::after {
+  content: '✓';
+}
+#days .master::after {
+  content: '★';
+}
+#days .begun::after {
+  content: '…';
+}
+#shelf > .turn,
+#shelf > p {
+  margin-bottom: 10px;
 }
 #chapter {
   margin: 0;
@@ -161,9 +254,115 @@ body:has(#game:not([hidden], .solved)) #update {
 #rule:empty {
   display: none;
 }
-#rule,
-#progress {
-  margin: 12px 0;
+#sheets {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+#sheets > :not(.sheet) {
+  grid-column: 1 / -1;
+}
+#resume-shuffled::after {
+  content: ' …';
+}
+/* A small page with three lines: grey until they are printed, one is as soon as the page is begun */
+.sheet {
+  --first: var(--empty);
+  --others: var(--empty);
+  position: relative;
+  display: flex;
+  align-items: start;
+  justify-content: center;
+  height: 74px;
+  padding: 9px 0 0;
+  border: 0;
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--shadow);
+  color: var(--paper-ink);
+  font:
+    400 21px/1 'Alfa Slab One',
+    Georgia,
+    serif;
+}
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 37px 17% auto;
+  height: 4px;
+  background: var(--first);
+  box-shadow:
+    0 9px 0 var(--others),
+    0 18px 0 var(--others);
+}
+.sheet.begun {
+  --first: var(--print);
+}
+.sheet:is(.solved, .master) {
+  --first: var(--print);
+  --others: var(--print);
+}
+/* The seal of a masterpiece */
+.sheet.master::after,
+#daily:is(.solved, .master, .begun)::after,
+.masterpiece #lines::after {
+  position: absolute;
+  right: -5px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--print);
+  color: var(--seal-ink);
+  content: '★';
+  font:
+    600 15px/1 'Zilla Slab',
+    Georgia,
+    serif;
+}
+#daily.solved::after {
+  content: '✓';
+}
+#daily.begun::after {
+  content: '…';
+}
+@media (hover: hover) {
+  #daily:hover,
+  .sheet:not(.go):hover {
+    background: var(--active);
+  }
+}
+#more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+@media (min-width: 900px) {
+  #start {
+    grid-template:
+      'about choices' auto
+      'about shelf' 1fr
+      'more more' auto / minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 28px 44px;
+    max-width: 1080px;
+    padding-top: 44px;
+  }
+  #about {
+    grid-area: about;
+    font-size: 22px;
+  }
+  #choices {
+    grid-area: choices;
+  }
+  #shelf {
+    grid-area: shelf;
+  }
+  #more {
+    grid-area: more;
+  }
 }
 
 /* The calendar */
@@ -221,11 +420,16 @@ body:has(#game:not([hidden], .solved)) #update {
   margin-top: 12px;
 }
 #lines {
+  position: relative;
   grid-area: lines;
   align-self: start;
   padding: 14px clamp(12px, 3vw, 26px) 18px;
-  background: var(--card);
+  background: var(--paper);
   box-shadow: 7px 7px 0 var(--shadow);
+  color: var(--paper-ink);
+}
+#lines button:focus-visible {
+  outline-color: var(--paper-focus);
 }
 #lines button {
   display: block;
@@ -233,8 +437,7 @@ body:has(#game:not([hidden], .solved)) #update {
   min-height: 74px;
   padding: 8px 4px 4px;
   border: 0;
-  border-bottom: 3px solid var(--line);
-  border-radius: 0;
+  border-bottom: 3px solid var(--paper-ink);
   background: none;
   text-align: left;
 }
@@ -243,17 +446,46 @@ body:has(#game:not([hidden], .solved)) #update {
   font-size: 16px;
   font-weight: 400;
 }
+/* Long words get smaller letters, so that they stay on one line. */
 #lines button > span {
-  display: block;
-  min-height: 1.2em;
-  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  container-type: inline-size;
+}
+#lines button > span > * {
+  flex: none;
+  text-decoration: none;
+}
+#lines button:not(.set) > span > * {
+  /* Above the type case while it flies */
+  position: relative;
+  z-index: 1;
+  width: min(36px, calc(98cqw / var(--length) - 2px));
+  height: 40px;
+  margin-right: 2px;
+  font-size: min(25px, calc(70cqw / var(--length)));
+}
+#lines .set > span > * {
+  color: var(--print);
   font:
-    400 clamp(22px, 3.4vw, 34px) / 1.2 'Alfa Slab One',
+    400 min(42px, calc(118cqw / var(--length))) / 1 'Alfa Slab One',
     Georgia,
     serif;
 }
-#lines .set > span {
-  color: var(--set);
+/* The letter that the blank stands for */
+#lines .set > span > u {
+  text-decoration: underline 3px;
+  text-underline-offset: 3px;
+}
+#lines button:not(.set) > span > u,
+#case #blank:not(.empty) {
+  background: linear-gradient(135deg, var(--brass), var(--brass-dark));
+  box-shadow: inset -3px -4px 0 var(--brass-shadow);
+}
+#lines button:not(.set) > span > u {
+  text-decoration: underline 2px;
+  text-underline-offset: 2px;
 }
 #lines [aria-current='true'] {
   background: var(--active);
@@ -261,12 +493,38 @@ body:has(#game:not([hidden], .solved)) #update {
 /* The place for the next letter */
 #lines [aria-current='true']:not(.set) > span::after {
   content: '';
-  display: inline-block;
   width: 3px;
-  height: 0.85em;
-  margin-left: 3px;
-  background: var(--set);
-  vertical-align: -0.08em;
+  height: 70%;
+  margin-left: 1px;
+  background: var(--print);
+}
+.masterpiece #lines::after {
+  right: 10px;
+  bottom: -26px;
+  width: 52px;
+  height: 52px;
+  font-size: 30px;
+  animation: stamp 0.35s 0.5s backwards;
+}
+#lines .printed > span {
+  transform-origin: left;
+  animation: print 0.3s;
+}
+@keyframes print {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.98);
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(-25deg);
+  }
 }
 #lines .wrong > span {
   animation: shake 0.3s;
@@ -351,19 +609,21 @@ body:has(#game:not([hidden], .solved)) #update {
     Georgia,
     serif;
 }
-/* The letter that the blank stands for */
-#lines u {
-  text-decoration-thickness: 3px;
-  text-underline-offset: 3px;
-}
 #controls {
   grid-area: controls;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
   gap: 8px;
   margin-top: 6px;
   touch-action: manipulation;
+}
+/* Rarely needed, so they step back */
+#clear,
+#restart {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 #help {
   margin-top: 24px;
@@ -414,10 +674,47 @@ body:has(#game:not([hidden], .solved)) #update {
     font-size: 14px;
     line-height: 1.1;
   }
+  /* The topic stands beside the word, and above it only if the word is long. */
+  #lines button:not(.long) {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+  #lines button:not(.long) small {
+    max-width: 40%;
+    text-align: right;
+  }
   #lines button > span {
-    font-size: 21px;
-    line-height: 1.15;
-    min-height: 1.15em;
+    flex: 1;
+    height: 37px;
+  }
+  #lines .long > span {
+    height: 24px;
+  }
+  #lines button:not(.set) > span > * {
+    width: min(25px, calc(98cqw / var(--length) - 2px));
+    height: 31px;
+    box-shadow: inset -2px -3px 0 var(--metal-shadow);
+    font-size: min(18px, calc(70cqw / var(--length)));
+  }
+  #lines button:not(.set) > span > u {
+    box-shadow: inset -2px -3px 0 var(--brass-shadow);
+  }
+  #lines .long:not(.set) > span > * {
+    height: 24px;
+  }
+  #lines .set > span > * {
+    font-size: min(29px, calc(118cqw / var(--length)));
+  }
+  .masterpiece #lines::after {
+    right: 0;
+    bottom: -40px;
+    width: 40px;
+    height: 40px;
+    font-size: 23px;
+  }
+  .masterpiece #message {
+    padding-right: 52px;
   }
   #message {
     display: grid;
@@ -448,13 +745,14 @@ body:has(#game:not([hidden], .solved)) #update {
     gap: 6px;
   }
   #controls button {
-    flex-grow: 1;
-    padding: 6px 10px;
+    padding: 6px;
     font-size: 17px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #lines .wrong > span {
+  #lines .wrong > span,
+  #lines .printed > span,
+  .masterpiece #lines::after {
     animation: none;
   }
 }

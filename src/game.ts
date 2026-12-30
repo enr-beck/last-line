@@ -52,6 +52,7 @@ const fixedPage = ({ topics, letters }: FixedPage): Page => ({ topics, stock: co
 /* Pages are counted through all chapters. */
 const indexOf = (id: string | null) => allPages(language).findIndex((page) => page.id === id);
 export const openIndex = () => indexOf(pageId);
+export const pageNumber = (id: string) => indexOf(id) + 1;
 
 export const today = () => dayId(new Date());
 
@@ -149,7 +150,7 @@ function build() {
         round = select(round, i);
         draw();
       };
-      button.onanimationend = () => button.classList.remove('wrong');
+      button.onanimationend = () => button.classList.remove('wrong', 'printed');
       return button;
     }),
   );
@@ -177,17 +178,48 @@ function build() {
   }
 }
 
-/* The word, with a mark on every letter that a blank stands for */
-function drawWord(element: Element, text: string, marked: ReadonlySet<number>) {
+/* One element for each letter: type until the line is set, print after that. Every letter that a blank stands
+   for gets a mark. */
+function drawWord(element: HTMLElement, text: string, marked: ReadonlySet<number>) {
+  const letters = Array.from(text);
+  element.style.setProperty('--length', String(letters.length));
   element.replaceChildren(
-    ...Array.from(text, (letter, at) => {
-      if (!marked.has(at)) return letter;
-      const mark = document.createElement('u');
-      mark.textContent = letter;
-      return mark;
+    ...letters.map((letter, at) => {
+      const type = document.createElement(marked.has(at) ? 'u' : 'i');
+      type.textContent = letter;
+      return type;
     }),
   );
 }
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* The letter that was just typed comes out of its compartment. */
+function fly(letter: string) {
+  const type = lineButton(round.active)?.querySelector('span')?.lastElementChild;
+  if (calm.matches || !type) return;
+  const blank = type.localName === 'u';
+  const from = $('case').querySelector(blank ? '#blank' : `[data-letter="${letter}"]`);
+  if (!from) return;
+  const a = from.getBoundingClientRect();
+  const b = type.getBoundingClientRect();
+  const x = a.x + a.width / 2 - b.x - b.width / 2;
+  const y = a.y + a.height / 2 - b.y - b.height / 2;
+  type.animate([{ transform: `translate(${x}px, ${y}px) scale(1.3)` }, { transform: 'none' }], {
+    duration: 180,
+    easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)',
+  });
+}
+
+/* A line is printed as soon as it is set, and the whole page once more when it is solved. */
+function print(line: number) {
+  const all = isSolved(round);
+  round.lines.forEach((_, i) => {
+    if (all || i === line) lineButton(i)?.classList.add('printed');
+  });
+}
+
+const isMasterpiece = () => isSolved(round) && target !== null && leftover(round) <= target;
 
 function draw() {
   report = '';
@@ -197,10 +229,13 @@ function draw() {
   round.lines.forEach(({ topic, text, set }, i) => {
     const button = lineButton(i);
     const [name, word] = button?.children ?? [];
-    if (!button || !name || !word) return;
+    if (!button || !name || !(word instanceof HTMLElement)) return;
     button.classList.toggle('set', set);
+    button.classList.toggle('long', text.length > 10);
     button.setAttribute('aria-current', String(i === round.active && !solved));
     name.textContent = texts.topics[topic] + (set ? `, ${texts.game.isSet}` : '');
+    /* Otherwise, some screen readers spell the word. */
+    button.setAttribute('aria-label', `${name.textContent} ${text}`.trim());
     drawWord(word, text, new Set(places.filter(({ line }) => line === i).map(({ at }) => at)));
   });
   const stock = left(round);
@@ -226,6 +261,7 @@ function draw() {
   }
   /* src/style.css shows the notice about a new version again once the page is solved */
   $('game').classList.toggle('solved', solved);
+  $('game').classList.toggle('masterpiece', isMasterpiece());
   $('next').hidden = !solved;
   $('next').textContent = hasNext() ? texts.game.next : texts.start.shuffle;
   $('share').hidden = !pageId || !dayOf(pageId) || !bestResults().has(pageId);
@@ -317,6 +353,7 @@ function type(letter: string) {
     round = add(round, letter);
     if (blanks(round).length > before) say(texts.game.blankUsed(letter));
     changed();
+    fly(letter);
   }
 }
 
@@ -345,10 +382,11 @@ function set() {
     button?.classList.add('wrong');
     return;
   }
+  const { active } = round;
   round = after;
   if (isSolved(round)) {
     const n = leftover(round);
-    const master = target !== null && n <= target;
+    const master = isMasterpiece();
     if (pageId !== null) {
       if (indexOf(pageId) >= 0) save(solvedKey(), [...new Set([...solvedPages(), pageId])]);
       const results = bestResults();
@@ -358,6 +396,7 @@ function set() {
     say(master ? texts.game.masterpiece(n) : texts.game.solved(n));
   } else say(texts.game.wordSet(line.text));
   changed();
+  print(active);
   if (isSolved(round)) $('next').focus({ preventScroll: true });
 }
 

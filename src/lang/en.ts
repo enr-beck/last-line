@@ -19,7 +19,7 @@ const en: Texts = {
         : ''),
     page: (n, state) =>
       `Page ${n}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
-    daily: (day) => `Page of the day, ${day}`,
+    daily: 'Page of the day',
     dailyState: (day, state) =>
       `Page of the day, ${day}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
     chapter: (n) => `Chapter ${n}`,

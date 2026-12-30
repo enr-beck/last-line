@@ -252,10 +252,12 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
   await expect(message(page)).toHaveText(de.game.lines(topics.length));
   await set(worst);
   await expect(message(page)).toHaveText(de.game.solved(left(worst)));
+  await expect(page.locator('#game')).not.toHaveClass(/masterpiece/);
 
   await page.locator('#restart').click();
   await set(best);
   await expect(message(page)).toHaveText(de.game.masterpiece(left(best)));
+  await expect(page.locator('#game')).toHaveClass(/masterpiece/);
   await expectToFit(page);
   await page.locator('#home').click();
   await expect(progress(page)).toHaveText(de.start.progress(1, all6, 1));
@@ -328,7 +330,8 @@ test('the page of the day can be solved and shared, and changes at midnight', as
   const daily = page.locator('#daily');
   const state = (day: string, is: 'new' | 'begun' | 'solved' | 'master') =>
     expect(daily).toHaveAttribute('aria-label', de.start.dailyState(day, is));
-  await expect(daily).toHaveText(de.start.daily('5. März'));
+  await state('5. März', 'new');
+  await expect(daily).toHaveText(`${de.start.daily}5März`);
   await expectToFit(page);
   const { topics, letters } = dailyPage('de', 'day-2027-03-05')!;
   const stock = count([letters]);
@@ -420,14 +423,15 @@ test('earlier daily pages can be played from the calendar', async ({ page }) => 
 test('goes on with a page that is not finished', async ({ page }) => {
   const [first, second] = solutionOf('de', 2) as [string, string];
   await page.goto('./');
-  await expect(page.locator('#play')).toHaveText(de.start.play);
+  await expect(page.locator('#play b')).toHaveText(de.start.play);
   await page.locator('#sheets button').nth(2).click();
   await type(page, first);
   await page.keyboard.press('Enter');
   await type(page, second.charAt(0));
   await page.reload();
 
-  await expect(page.locator('#play')).toHaveText(de.start.resume);
+  await expect(page.locator('#play b')).toHaveText(de.start.resume);
+  await expect(page.locator('#play small')).toHaveText(de.game.page(3));
   await expect(page.locator('#sheets .begun')).toHaveAttribute(
     'aria-label',
     de.start.page(3, 'begun'),
@@ -445,12 +449,12 @@ test('goes on with a page that is not finished', async ({ page }) => {
   /* The other language has its own pages, and starting over forgets the lines. */
   await page.locator('#home').click();
   await page.locator('#language').selectOption('en');
-  await expect(page.locator('#play')).toHaveText(en.start.play);
+  await expect(page.locator('#play b')).toHaveText(en.start.play);
   await page.locator('#language').selectOption('de');
   await page.locator('#play').click();
   await page.locator('#restart').click();
   await page.locator('#home').click();
-  await expect(page.locator('#play')).toHaveText(de.start.play);
+  await expect(page.locator('#play b')).toHaveText(de.start.play);
 });
 
 test('goes on with a shuffled page, until another one is begun', async ({ page }) => {
@@ -476,7 +480,7 @@ test('goes on with a shuffled page, until another one is begun', async ({ page }
   await page.evaluate((key) => localStorage.setItem(key, '[{"id":null},7]'), KEY + 'drafts.de');
   await page.reload();
   await expect(resume).toBeHidden();
-  await expect(page.locator('#play')).toHaveText(de.start.play);
+  await expect(page.locator('#play b')).toHaveText(de.start.play);
 });
 
 for (const way of ['share', 'copy'] as const)
@@ -532,4 +536,51 @@ test.describe('without a translation', () => {
     await page.goto('./');
     await expect(page.locator('h1')).toHaveText(en.title);
   });
+});
+
+/* Animations are off in all other tests. */
+test.describe('with animations', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  test('letters fly into the line, and a set line is printed', async ({ page }) => {
+    await page.goto('./');
+    await page.locator('#play').click();
+    const [first] = solutionOf('de', 0) as [string];
+    await tap(page, first.charAt(0));
+    await expectToFit(page);
+    await type(page, first.slice(1));
+    await page.keyboard.press('Enter');
+    await expect(line(page, 0)).toHaveClass(/printed/);
+    await expect(line(page, 0)).not.toHaveClass(/printed/);
+    await expect(word(page, 0)).toHaveText(first);
+  });
+});
+
+test('a very long word stays on its line', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(
+    ([key, draft]) => localStorage.setItem(key!, draft!),
+    [
+      KEY + 'drafts.de',
+      JSON.stringify([
+        {
+          id: null,
+          topics: ['tool', 'colour'],
+          letters: 'DREHMOMENTSCHLÜSSELROT',
+          lines: [
+            { text: 'DREHMOMENTSCHLÜSSEL', set: false },
+            { text: '', set: false },
+          ],
+          active: 0,
+        },
+      ]),
+    ],
+  );
+  await page.reload();
+  await page.locator('#play').click();
+  for (const set of [false, true]) {
+    if (set) await page.locator('#set').click();
+    await expect(word(page, 0)).toHaveText('DREHMOMENTSCHLÜSSEL');
+    const [content, room] = await word(page, 0).evaluate((e) => [e.scrollWidth, e.clientWidth]);
+    expect(content).toBeLessThanOrEqual(room);
+  }
 });
