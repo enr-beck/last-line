@@ -123,19 +123,26 @@ body:has(#game:not([hidden], .solved)) #update {
 }
 
 /* Start screen */
+#choices,
 #sheets {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 24px;
 }
+#choices {
+  margin-bottom: 0;
+}
+#daily.solved::after,
 #sheets .solved::after {
   content: ' ✓';
 }
+#daily.master::after,
 #sheets .master::after {
   content: ' ★';
 }
 
+#daily.begun::after,
 #sheets .begun::after {
   content: ' …';
 }

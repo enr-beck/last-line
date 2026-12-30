@@ -2,6 +2,15 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.8] - 2026-12-30 16:02 UTC - A new page every day
+
+<!-- highlight -->
+
+### Added
+
+- The page of the day: a new one every midnight, the same for everyone who plays in your language. ([#10](https://github.com/enr-beck/last-line/pull/10))
+- “Share result” sends your friends how many letters you had left, without giving away any words. ([#10](https://github.com/enr-beck/last-line/pull/10))
+
 ## [0.1.7] - 2026-12-30 15:50 UTC - Masterpieces
 
 <!-- highlight -->

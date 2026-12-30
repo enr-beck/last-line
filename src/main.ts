@@ -1,11 +1,14 @@
 import {
   bestResults,
+  dayName,
   drafts,
+  openDay,
   openPage,
   prepareGame,
   resumePage,
   shufflePage,
   solvedPages,
+  today,
 } from './game.ts';
 import { chosenLanguage, fillLanguageMenu, language, texts, useLanguage } from './i18n.ts';
 import { PAGES } from './pages.ts';
@@ -25,6 +28,18 @@ function drawPages() {
     pages.length,
     solved.filter(isMaster).length,
   );
+  const day = today();
+  const result = best.get(day);
+  const dayState = begun.includes(day)
+    ? 'begun'
+    : !result
+      ? 'new'
+      : result.master
+        ? 'master'
+        : 'solved';
+  $('daily').className = dayState;
+  $('daily').textContent = texts.start.daily(dayName(day));
+  $('daily').setAttribute('aria-label', texts.start.dailyState(dayName(day), dayState));
   const buttons = pages.map(({ id }, i) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -82,6 +97,11 @@ $('play').onclick = () => {
   const open = PAGES[language].findIndex(({ id }) => !best.get(id)?.master);
   openPage(Math.max(0, unsolved < 0 ? open : unsolved));
 };
+/* The day may have changed since the start screen was drawn. */
+$('daily').onclick = () => openDay(today());
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !$('start').hidden) drawPages();
+});
 $('home').onclick = () => {
   drawStart();
   show('start');

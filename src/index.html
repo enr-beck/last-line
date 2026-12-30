@@ -30,7 +30,10 @@
     <main id="start">
       <h1 data-t="title"></h1>
       <p data-t="start.intro"></p>
-      <button type="button" class="go" id="play"></button>
+      <div id="choices">
+        <button type="button" class="go" id="play"></button>
+        <button type="button" id="daily"></button>
+      </div>
       <p id="progress"></p>
       <div id="sheets"></div>
       <button type="button" id="whats-new">
@@ -61,6 +64,7 @@
         <div id="case" role="group"></div>
         <div id="controls">
           <button type="button" class="go" id="next"></button>
+          <button type="button" id="share" data-t="game.share" hidden></button>
           <button type="button" class="go" id="set" data-t="game.set"></button>
           <button type="button" id="delete" data-t="game.delete"></button>
           <button type="button" id="check" data-t="game.check"></button>

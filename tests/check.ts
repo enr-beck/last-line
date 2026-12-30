@@ -11,6 +11,7 @@ import {
   newer,
   parseChangelog,
 } from '../src/changelog.ts';
+import { dailyLines, dailyPage, dayId, dayOf } from '../src/daily.ts';
 import { preferredLanguage } from '../src/i18n.ts';
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
 import { PAGES } from '../src/pages.ts';
@@ -91,6 +92,32 @@ for (const [topic, ...spellings] of [
     }
   }
 }
+
+/* ---------- Daily pages ---------- */
+for (const k of Object.keys(LANGUAGES) as LanguageId[]) {
+  const lines = dailyLines(k);
+  assert.equal(new Set(lines).size, 366, `${k}: enough different pages for a year`);
+  lines.forEach((_, i) => {
+    const id = dayId(new Date(2026, 11, 30 + i));
+    const { topics, letters } = dailyPage(k, id)!;
+    assert.equal(new Set(topics).size, 5, `${k}, ${id}`);
+    for (const topic of topics) assert.ok(Object.hasOwn(WORDS[k].topics, topic), topic);
+    const stock = rules.count([letters]);
+    assert.ok(
+      rules.solve(WORDS[k].common, topics, stock, 1).length,
+      `${k}, ${id} has no solution with common words. Were there words removed?`,
+    );
+  });
+  const page = (year: number, month: number, day: number) =>
+    dailyPage(k, dayId(new Date(year, month - 1, day)))!.letters;
+  assert.equal(page(2026, 12, 30), lines[0]!.split(' ').at(-1), 'the first day');
+  assert.equal(page(2026, 12, 31), lines[1]!.split(' ').at(-1));
+  assert.equal(page(2027, 12, 31), page(2026, 12, 30), 'starts again');
+  assert.equal(page(2026, 12, 29), lines.at(-1)!.split(' ').at(-1), 'a clock that is behind');
+}
+assert.equal(dayId(new Date(2027, 2, 5, 23, 59)), 'day-2027-03-05');
+assert.equal(dayId(dayOf('day-2027-03-05')!), 'day-2027-03-05');
+for (const id of ['de-12', 'day-2027-02-30', 'day-2027-3-5']) assert.equal(dayOf(id), null);
 
 /* ---------- Generator ---------- */
 for (const words of Object.values(WORDS))

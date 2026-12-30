@@ -19,6 +19,9 @@ const en: Texts = {
         : ''),
     page: (n, state) =>
       `Page ${n}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
+    daily: (day) => `Page of the day, ${day}`,
+    dailyState: (day, state) =>
+      `Page of the day, ${day}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
     shuffle: 'Shuffle',
     version: (v) => `Version ${v}`,
   },
@@ -48,6 +51,11 @@ const en: Texts = {
     solved: (left) => `The page is set, with ${left} ${left === 1 ? 'letter' : 'letters'} left.`,
     masterpiece: (left) =>
       `A masterpiece! ${left ? `Only ${left} ${left === 1 ? 'letter' : 'letters'}` : 'No letters'} left.`,
+    share: 'Share result',
+    shareText: (day, left, master, goal) =>
+      `Last Line, ${day}: ${left} ${left === 1 ? 'letter' : 'letters'} left` +
+      (master ? ', a masterpiece ★' : goal === null ? '' : ` (masterpiece: at most ${goal})`),
+    shareCopied: 'Your result is copied. Paste it wherever you want to share it.',
     report: 'Report word',
     reportText: (word, topic) => `Missing word in “Last Line” (English): ${word}, topic “${topic}”`,
     reportCopied: 'The report is copied. Send it to the person who gave you the game.',

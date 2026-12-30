@@ -1,5 +1,6 @@
 /* The game: all fixed pages, the controls, shuffled pages, saved progress and the languages. */
 import { expect, type Page, test } from '@playwright/test';
+import { dailyPage } from '../../src/daily.ts';
 import { type LanguageId, LANGUAGES } from '../../src/lang/index.ts';
 import { PAGES } from '../../src/pages.ts';
 import { begin, count, easiest, goal, solve } from '../../src/rules.ts';
@@ -264,6 +265,65 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
   );
   await page.reload();
   await expect(progress(page)).toHaveText(de.start.progress(1, all6, 0));
+});
+
+test('the page of the day can be solved and shared, and changes at midnight', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 2, 5, 23, 50));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: (data: ShareData) => {
+        document.body.dataset.sent = data.text;
+        return Promise.resolve();
+      },
+    });
+  });
+  await page.goto('./');
+  const address = page.url();
+  const daily = page.locator('#daily');
+  const state = (day: string, is: 'new' | 'begun' | 'solved' | 'master') =>
+    expect(daily).toHaveAttribute('aria-label', de.start.dailyState(day, is));
+  await expect(daily).toHaveText(de.start.daily('5. März'));
+  await expectToFit(page);
+  const { topics, letters } = dailyPage('de', 'day-2027-03-05')!;
+  const stock = count([letters]);
+  const solution = solve(WORDS.de.common, topics, stock, 1)[0]!;
+  const words = topics.map((topic) => solution[topic]!);
+  await daily.click();
+  await expect(page.locator('#sheet')).toHaveText('5. März');
+  await expect(page.locator('#share')).toBeHidden();
+  await expectLinesAndCaseTogether(page);
+  await type(page, words[0]!);
+  await page.keyboard.press('Enter');
+  await page.locator('#home').click();
+  await state('5. März', 'begun');
+
+  /* After midnight there is a new one, but the one of yesterday can still be finished. */
+  await page.clock.setFixedTime(new Date(2027, 2, 6, 0, 10));
+  await page.reload();
+  await state('6. März', 'new');
+  await page.locator('#play').click();
+  await expect(page.locator('#sheet')).toHaveText('5. März');
+  await expect(word(page, 0)).toHaveText(words[0]!);
+  for (const text of words.slice(1)) {
+    await type(page, text);
+    await page.keyboard.press('Enter');
+  }
+  const left = letters.length - words.join('').length;
+  const target = goal(WORDS.de, { topics, stock })!;
+  await expect(page.locator('#next')).toHaveText(de.start.shuffle);
+  await page.locator('#share').click();
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-sent',
+    `${de.game.shareText('5. März', left, left <= target, target)}\n${address}`,
+  );
+  await expectToFit(page);
+  await page.locator('#home').click();
+  /* It does not count as one of the six pages. */
+  await expect(progress(page)).toHaveText(de.start.progress(0, PAGES.de.length, 0));
+  await state('6. März', 'new');
+  await page.clock.setFixedTime(new Date(2027, 2, 5, 23, 55));
+  await page.reload();
+  await state('5. März', left <= target ? 'master' : 'solved');
 });
 
 test('goes on with a page that is not finished', async ({ page }) => {

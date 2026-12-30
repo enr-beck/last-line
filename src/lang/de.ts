@@ -17,6 +17,9 @@ const de = {
         : ''),
     page: (n: number, state: 'new' | 'begun' | 'solved' | 'master') =>
       `Seite ${n}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
+    daily: (day: string) => `Seite des Tages, ${day}`,
+    dailyState: (day: string, state: 'new' | 'begun' | 'solved' | 'master') =>
+      `Seite des Tages, ${day}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
     shuffle: 'Neu mischen',
     version: (v: string) => `Version ${v}`,
   },
@@ -49,6 +52,11 @@ const de = {
       `Seite fertig gesetzt, ${left} ${left === 1 ? 'Letter' : 'Lettern'} übrig.`,
     masterpiece: (left: number) =>
       `Ein Meisterstück! ${left ? `Nur ${left} ${left === 1 ? 'Letter' : 'Lettern'}` : 'Keine Letter'} übrig.`,
+    share: 'Ergebnis teilen',
+    shareText: (day: string, left: number, master: boolean, goal: number | null) =>
+      `Letzte Zeile, ${day}: ${left} ${left === 1 ? 'Letter' : 'Lettern'} übrig` +
+      (master ? ', ein Meisterstück ★' : goal === null ? '' : ` (Meisterstück: höchstens ${goal})`),
+    shareCopied: 'Dein Ergebnis ist kopiert. Füge es ein, wo du es teilen willst.',
     report: 'Wort melden',
     reportText: (word: string, topic: string) =>
       `Fehlendes Wort in „Letzte Zeile“ (Deutsch): ${word}, Thema „${topic}“`,
