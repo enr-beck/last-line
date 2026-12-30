@@ -24,7 +24,7 @@ npm run dev
 | `npm run test:browser` | Builds the game and plays it in a browser, on desktop and phone size (once before: `npx playwright install chromium`) |
 | `npm run test:deploy` | Checks publishing on the server, also with Caddy if `CADDY` is the path to it. Needs Linux |
 | `npm run icons` | Draws the app icons again from `scripts/icon.svg` |
-| `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language, `npm run pages en 3` for one page |
+| `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language, `npm run pages en 9` for one page, counted through all chapters |
 | `npm run daily` | Makes the daily pages for a year again. Replaces all of them, also the one of today, so only do it if words were removed |
 | `npm run website` | Puts texts and pictures for softcapgames.com into `dist`, after `npm run build` |
 | `npm run format` | Formats the code |

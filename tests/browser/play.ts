@@ -1,7 +1,7 @@
 /* Plays on the page, with the keyboard or by tapping the letters. */
 import type { Page } from '@playwright/test';
 import type { LanguageId } from '../../src/lang/index.ts';
-import { PAGES } from '../../src/pages.ts';
+import { allPages } from '../../src/pages.ts';
 import { count, solve } from '../../src/rules.ts';
 import { WORDS } from '../../src/words/index.ts';
 
@@ -21,7 +21,7 @@ export async function type(page: Page, text: string) {
 
 /* The words of a solution, from the first to the last line */
 export function solutionOf(language: LanguageId, index: number): string[] {
-  const { topics, letters } = PAGES[language][index]!;
+  const { topics, letters } = allPages(language)[index]!;
   const [solution] = solve(WORDS[language], topics, count([letters]), 1);
   return topics.map((topic) => solution![topic]!);
 }

@@ -2,6 +2,13 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.9] - 2026-12-30 16:55 UTC - Kapitel 2: Das Blindstück
+
+### Neu
+
+- Kapitel 2 mit sechs neuen Seiten: Ein Blindstück im Setzkasten springt für einen Buchstaben ein, der dir fehlt.
+- Auf dem Startbildschirm blätterst du zwischen den Kapiteln. Alle sind von Anfang an offen.
+
 ## [0.1.8] - 2026-12-30 16:02 UTC - Jeden Tag eine neue Seite
 
 ### Neu

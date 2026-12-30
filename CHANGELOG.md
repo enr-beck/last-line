@@ -2,6 +2,15 @@
 
 What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.9] - 2026-12-30 16:55 UTC - Chapter 2: the blank
+
+<!-- highlight -->
+
+### Added
+
+- Chapter 2 with six new pages: a blank in the type case steps in for one letter that is missing. ([#11](https://github.com/enr-beck/last-line/pull/11))
+- On the start screen, you turn from chapter to chapter. All of them are open from the start. ([#11](https://github.com/enr-beck/last-line/pull/11))
+
 ## [0.1.8] - 2026-12-30 16:02 UTC - A new page every day
 
 <!-- highlight -->

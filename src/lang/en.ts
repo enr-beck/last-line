@@ -22,6 +22,10 @@ const en: Texts = {
     daily: (day) => `Page of the day, ${day}`,
     dailyState: (day, state) =>
       `Page of the day, ${day}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
+    chapter: (n) => `Chapter ${n}`,
+    rules: ['', 'The blank: a letter without a face that stands for any other.'],
+    previousChapter: 'Previous chapter',
+    nextChapter: 'Next chapter',
     shuffle: 'Shuffle',
     version: (v) => `Version ${v}`,
   },
@@ -35,6 +39,12 @@ const en: Texts = {
     resumed: 'Go on where you left off. “Start over” begins from scratch.',
     typeCase: 'Type case',
     letter: (letter, n) => `${letter}, ${n} left`,
+    letterAsBlank: (letter) => `${letter}, none left, possible with the blank`,
+    blank: 'Blank',
+    blankAs: (letter) => `The blank stands for ${letter}`,
+    blankFree: 'Is a letter missing? Tap it anyway, the blank steps in once.',
+    blankUsed: (letter) =>
+      `The blank now stands for ${letter}. Delete that letter and it is free again.`,
     isSet: 'set',
     set: 'Set line',
     delete: 'Delete',
@@ -78,6 +88,8 @@ const en: Texts = {
       'Change the line with the arrow keys or by tapping it. “Delete” opens a line again that is set.',
     words:
       'Words count if they are in the built-in list, in their basic form and without spaces and hyphens. British and American spellings are both right.',
+    blank:
+      'In chapter 2, there is a blank in the type case. It steps in for one letter that is missing, and is underlined.',
     masterpiece:
       'A masterpiece leaves as few letters as possible. How many it may be at most is at the top of the page. Common words are always enough.',
   },

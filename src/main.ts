@@ -4,6 +4,7 @@ import {
   dayName,
   drafts,
   openDay,
+  openIndex,
   openPage,
   pageStates,
   prepareGame,
@@ -13,14 +14,36 @@ import {
   today,
 } from './game.ts';
 import { chosenLanguage, fillLanguageMenu, language, texts, useLanguage } from './i18n.ts';
-import { PAGES } from './pages.ts';
+import { allPages, chapters } from './pages.ts';
 import { startServiceWorker, version } from './pwa.ts';
 import { $, show } from './view.ts';
 import { drawUnread } from './whats-new.ts';
 
-function drawPages() {
-  const pages = PAGES[language];
+/* The chapter that is shown. Null until somebody turns to one: then it is the one to go on with. */
+let chapter: number | null = null;
+
+/* The first unsolved page, then the first one that is no masterpiece yet, or the first one if all are */
+function nextIndex() {
+  const pages = allPages(language);
   const solved = solvedPages();
+  const best = bestResults();
+  const unsolved = pages.findIndex(({ id }) => !solved.includes(id));
+  const open = pages.findIndex(({ id }) => !best.get(id)?.master);
+  return Math.max(0, unsolved < 0 ? open : unsolved);
+}
+
+function chapterOf(index: number) {
+  let end = 0;
+  return chapters(language).findIndex((pages) => index < (end += pages.length));
+}
+
+function drawPages() {
+  const all = chapters(language);
+  const shown = (chapter ??= chapterOf(nextIndex()));
+  const pages = all[shown] ?? [];
+  const first = all.slice(0, shown).flat().length;
+  const inChapter = new Set(pages.map(({ id }) => id));
+  const solved = solvedPages().filter((id) => inChapter.has(id));
   const best = bestResults();
   const isMaster = (id: string) => !!best.get(id)?.master;
   const begun = drafts().map(({ id }) => id);
@@ -30,6 +53,10 @@ function drawPages() {
     pages.length,
     solved.filter(isMaster).length,
   );
+  $('chapter').textContent = texts.start.chapter(shown + 1);
+  $('rule').textContent = texts.start.rules[shown] ?? '';
+  $('previous-chapter', HTMLButtonElement).disabled = !shown;
+  $('next-chapter', HTMLButtonElement).disabled = shown === all.length - 1;
   const day = today();
   const stateOf = pageStates();
   const dayState = stateOf(day);
@@ -41,9 +68,9 @@ function drawPages() {
     button.type = 'button';
     const state = stateOf(id);
     button.className = state;
-    button.textContent = String(i + 1);
-    button.setAttribute('aria-label', texts.start.page(i + 1, state));
-    button.onclick = () => openPage(i);
+    button.textContent = String(first + i + 1);
+    button.setAttribute('aria-label', texts.start.page(first + i + 1, state));
+    button.onclick = () => openPage(first + i);
     return button;
   });
   if (begun.includes(null)) {
@@ -71,28 +98,35 @@ function drawStart() {
   drawUnread();
 }
 
-fillLanguageMenu($('language', HTMLSelectElement), drawStart);
+fillLanguageMenu($('language', HTMLSelectElement), () => {
+  chapter = null;
+  drawStart();
+});
 prepareGame();
-/* The page played last if it is not finished, otherwise the first unsolved page, then the first one that is
-   no masterpiece yet, or the first one if all are */
+/* The page played last if it is not finished, otherwise the next one */
 $('play').onclick = () => {
   const [last] = drafts();
-  if (last) {
-    resumePage(last.id);
-    return;
-  }
-  const solved = solvedPages();
-  const best = bestResults();
-  const unsolved = PAGES[language].findIndex(({ id }) => !solved.includes(id));
-  const open = PAGES[language].findIndex(({ id }) => !best.get(id)?.master);
-  openPage(Math.max(0, unsolved < 0 ? open : unsolved));
+  if (last) resumePage(last.id);
+  else openPage(nextIndex());
 };
+function turn(by: number) {
+  chapter = (chapter ?? 0) + by;
+  drawPages();
+  /* A disabled button would lose the focus */
+  if ($('previous-chapter', HTMLButtonElement).disabled) $('next-chapter').focus();
+  if ($('next-chapter', HTMLButtonElement).disabled) $('previous-chapter').focus();
+}
+$('previous-chapter').onclick = () => turn(-1);
+$('next-chapter').onclick = () => turn(1);
 /* The day may have changed since the start screen was drawn. */
 $('daily').onclick = () => openDay(today());
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !$('start').hidden) drawPages();
 });
 $('home').onclick = () => {
+  /* Back to the chapter of the page that was open */
+  const index = openIndex();
+  if (index >= 0) chapter = chapterOf(index);
   drawStart();
   show('start');
   $('play').focus({ preventScroll: true });

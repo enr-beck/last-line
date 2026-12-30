@@ -14,7 +14,7 @@ import {
 import { dailyLines, dailyPage, dayId, dayOf, isPast } from '../src/daily.ts';
 import { preferredLanguage } from '../src/i18n.ts';
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
-import { PAGES } from '../src/pages.ts';
+import { allPages, chapters } from '../src/pages.ts';
 import * as rules from '../src/rules.ts';
 import de from '../src/words/de.ts';
 import en from '../src/words/en.ts';
@@ -55,9 +55,15 @@ for (const [topic, ...spellings] of [
 
 /* ---------- Fixed pages ---------- */
 {
-  const ids = Object.values(PAGES).flatMap((pages) => pages.map(({ id }) => id));
+  const languages = Object.keys(LANGUAGES) as LanguageId[];
+  const ids = languages.flatMap(allPages).map(({ id }) => id);
   assert.equal(new Set(ids).size, ids.length, 'solved pages are saved under their id');
-  for (const [k, pages] of Object.entries(PAGES) as [LanguageId, (typeof PAGES)[LanguageId]][]) {
+  for (const k of languages)
+    assert.equal(LANGUAGES[k].start.rules.length, chapters(k).length, `${k}: a rule per chapter`);
+  const all = languages.flatMap((k) =>
+    chapters(k).map((pages, chapter) => ({ k, pages, blanks: chapter === 1 ? 1 : 0 })),
+  );
+  for (const { k, pages, blanks } of all) {
     assert.equal(pages.length, 6);
     let before = 0;
     let fewer = { all: 100, easy: 100 };
@@ -82,6 +88,14 @@ for (const [topic, ...spellings] of [
         `${id} needs fewer solutions than the page before: ${all}, with common words ${easy}`,
       );
       fewer = { all, easy };
+      assert.equal(page.stock[rules.BLANK] ?? 0, blanks, id);
+      if (blanks) {
+        const without = { ...page.stock, [rules.BLANK]: 0 };
+        assert.ok(
+          !rules.solve(WORDS[k], topics, without, 1).length,
+          `${id} works out without the blank`,
+        );
+      }
       const { dead, first } = rules.measure(WORDS[k], page);
       assert.ok(
         dead / first > before,
@@ -202,6 +216,37 @@ for (const words of Object.values(WORDS))
   assert.equal(rules.resume(words, page, null), null);
 }
 
+/* ---------- Blank ---------- */
+{
+  const words = WORDS.de;
+  const topics: Topic[] = ['tool', 'number'];
+  const type = (round: rules.Round, text: string) => Array.from(text).reduce(rules.add, round);
+  const start = rules.begin({ topics, stock: rules.count(['SESE', 'ELF', '*']) });
+  assert.ok(rules.fits('SENSE', start.page.stock));
+  assert.ok(!rules.fits('NEUN', start.page.stock), 'one blank is only one letter');
+
+  let round = type(start, 'SENSE');
+  assert.equal(round.lines[0]!.text, 'SENSE');
+  assert.deepEqual(rules.blanks(round), [{ line: 0, at: 2, letter: 'N' }]);
+  assert.equal(rules.left(round)[rules.BLANK], 0);
+  assert.equal(rules.refusal(round, 'N'), 'missing');
+  round = rules.setLine(words, round)!;
+  assert.deepEqual(rules.resume(words, start.page, rules.toDraft('x', round)), round);
+  round = type(round, 'ELF');
+  round = rules.setLine(words, round)!;
+  assert.ok(rules.isSolved(round));
+  assert.equal(rules.leftover(round), 0);
+
+  /* The blank is free again without its letter, and it is always the letter typed last that is missing. */
+  assert.equal(rules.left(rules.clearLine(type(start, 'SENSE')))[rules.BLANK], 1);
+  round = rules.begin({ topics, stock: rules.count(['E*']) });
+  round = type(rules.select(type(round, 'E'), 1), 'E');
+  assert.deepEqual(rules.blanks(round), [{ line: 1, at: 0, letter: 'E' }]);
+  round = rules.takeBack(rules.select(round, 0));
+  assert.deepEqual(rules.blanks(round), [], 'the other E takes the place of the blank');
+  assert.equal(rules.left(round)[rules.BLANK], 1);
+}
+
 /* ---------- Hint ---------- */
 {
   const words = WORDS.de;
@@ -216,8 +261,8 @@ for (const words of Object.values(WORDS))
 /* ---------- Masterpiece ---------- */
 {
   const words = WORDS.de;
-  for (const [k, pages] of Object.entries(PAGES) as [LanguageId, (typeof PAGES)[LanguageId]][])
-    for (const { id, topics, letters } of pages) {
+  for (const k of Object.keys(LANGUAGES) as LanguageId[])
+    for (const { id, topics, letters } of allPages(k)) {
       const page = { topics, stock: rules.count([letters]) };
       const all = rules.solve(WORDS[k].common, topics, page.stock, 100);
       const left = all.map((found) => letters.length - Object.values(found).join('').length);

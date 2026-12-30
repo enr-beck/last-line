@@ -1,12 +1,14 @@
 /* The game on the page: the lines, the type case, and all input. The rules are in src/rules.ts. */
 import { dailyPage, dayId, dayOf, isPast } from './daily.ts';
 import { language, texts } from './i18n.ts';
-import { type FixedPage, PAGES } from './pages.ts';
+import { allPages, type FixedPage } from './pages.ts';
 import {
   add,
   begin,
   type Best,
   better,
+  BLANK,
+  blanks,
   clearLine,
   count,
   draftPage,
@@ -47,12 +49,14 @@ let report = '';
 
 const words = () => WORDS[language];
 const fixedPage = ({ topics, letters }: FixedPage): Page => ({ topics, stock: count([letters]) });
-const indexOf = (id: string | null) => PAGES[language].findIndex((page) => page.id === id);
+/* Pages are counted through all chapters. */
+const indexOf = (id: string | null) => allPages(language).findIndex((page) => page.id === id);
+export const openIndex = () => indexOf(pageId);
 
 export const today = () => dayId(new Date());
 
 const findPage = (id: string) =>
-  PAGES[language].find((page) => page.id === id) ??
+  allPages(language).find((page) => page.id === id) ??
   (dayOf(id) && isPast(id, new Date()) ? dailyPage(language, id) : null);
 
 /* 30 December */
@@ -66,7 +70,9 @@ const solvedKey = () => `solved.${language}`;
 export function solvedPages(): string[] {
   const saved = load(solvedKey());
   return Array.isArray(saved)
-    ? PAGES[language].map(({ id }) => id).filter((id) => saved.includes(id))
+    ? allPages(language)
+        .map(({ id }) => id)
+        .filter((id) => saved.includes(id))
     : [];
 }
 
@@ -160,12 +166,34 @@ function build() {
       return button;
     }),
   );
+  if (round.page.stock[BLANK]) {
+    const button = makeButton();
+    button.id = 'blank';
+    button.onclick = () => {
+      const [place] = blanks(round);
+      say(place ? texts.game.blankUsed(place.letter) : texts.game.blankFree);
+    };
+    $('case').append(button);
+  }
+}
+
+/* The word, with a mark on every letter that a blank stands for */
+function drawWord(element: Element, text: string, marked: ReadonlySet<number>) {
+  element.replaceChildren(
+    ...Array.from(text, (letter, at) => {
+      if (!marked.has(at)) return letter;
+      const mark = document.createElement('u');
+      mark.textContent = letter;
+      return mark;
+    }),
+  );
 }
 
 function draw() {
   report = '';
   $('report').hidden = true;
   const solved = isSolved(round);
+  const places = blanks(round);
   round.lines.forEach(({ topic, text, set }, i) => {
     const button = lineButton(i);
     const [name, word] = button?.children ?? [];
@@ -173,17 +201,28 @@ function draw() {
     button.classList.toggle('set', set);
     button.setAttribute('aria-current', String(i === round.active && !solved));
     name.textContent = texts.topics[topic] + (set ? `, ${texts.game.isSet}` : '');
-    word.textContent = text;
+    drawWord(word, text, new Set(places.filter(({ line }) => line === i).map(({ at }) => at)));
   });
   const stock = left(round);
-  for (const button of $('case').querySelectorAll('button')) {
+  const free = stock[BLANK] ?? 0;
+  $('case').classList.toggle('blank-free', !!free);
+  for (const button of $('case').querySelectorAll<HTMLElement>('[data-letter]')) {
     const letter = button.dataset.letter ?? '';
     const n = stock[letter] ?? 0;
-    button.setAttribute('aria-label', texts.game.letter(letter, n));
+    button.setAttribute(
+      'aria-label',
+      n || !free ? texts.game.letter(letter, n) : texts.game.letterAsBlank(letter),
+    );
     /* Not really disabled: tapping it says why it does not work. */
-    button.setAttribute('aria-disabled', String(!n));
+    button.setAttribute('aria-disabled', String(!n && !free));
+    button.classList.toggle('empty', !n);
     const number = button.querySelector('i');
     if (number) number.textContent = String(n);
+  }
+  if (round.page.stock[BLANK]) {
+    const [place] = places;
+    $('blank').textContent = place ? texts.game.blankAs(place.letter) : texts.game.blank;
+    $('blank').classList.toggle('empty', !free);
   }
   /* src/style.css shows the notice about a new version again once the page is solved */
   $('game').classList.toggle('solved', solved);
@@ -204,7 +243,7 @@ const focusLine = () => lineButton(round.active)?.focus({ preventScroll: true })
 
 function hasNext() {
   const index = indexOf(pageId);
-  return index >= 0 && index < PAGES[language].length - 1;
+  return index >= 0 && index < allPages(language).length - 1;
 }
 
 function open(start: Round, title: string, resumed = false) {
@@ -214,7 +253,8 @@ function open(start: Round, title: string, resumed = false) {
   $('goal').textContent = target === null ? '' : texts.game.goal(target);
   const best = bestResults().get(pageId ?? '');
   if (resumed) say(texts.game.resumed);
-  else say(best ? texts.game.best(best.left) : texts.game.lines(round.lines.length));
+  else if (best) say(texts.game.best(best.left));
+  else say(round.page.stock[BLANK] ? texts.game.blankFree : texts.game.lines(round.lines.length));
   build();
   draw();
   show('game');
@@ -228,7 +268,7 @@ function openSaved(page: FixedPage, title: string) {
 }
 
 export function openPage(i: number) {
-  const page = PAGES[language][i];
+  const page = allPages(language)[i];
   if (page) openSaved(page, texts.game.page(i + 1));
 }
 
@@ -273,7 +313,9 @@ function type(letter: string) {
   if (reason === 'set') say(texts.game.lineIsSet);
   else if (reason) say(texts.game[reason](letter));
   else {
+    const before = blanks(round).length;
     round = add(round, letter);
+    if (blanks(round).length > before) say(texts.game.blankUsed(letter));
     changed();
   }
 }
