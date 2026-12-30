@@ -59,6 +59,7 @@ for (const [topic, ...spellings] of [
   for (const [k, pages] of Object.entries(PAGES) as [LanguageId, (typeof PAGES)[LanguageId]][]) {
     assert.equal(pages.length, 6);
     let before = 0;
+    let fewer = { all: 100, easy: 100 };
     for (const { id, topics, letters } of pages) {
       const page = { topics, stock: rules.count([letters]) };
       assert.equal(new Set(topics).size, topics.length, `${id}: a topic is there twice`);
@@ -71,8 +72,15 @@ for (const [topic, ...spellings] of [
         rules.fits(used.join(''), page.stock),
         `${id}: the solution takes too many letters`,
       );
-      const easy = rules.solve(WORDS[k].common, topics, page.stock, 4);
-      assert.ok(easy.length >= 4, `${id} has only ${easy.length} solutions with common words`);
+      /* The game does not count further than 99. */
+      const all = rules.solve(WORDS[k], topics, page.stock, 100).length;
+      const easy = rules.solve(WORDS[k].common, topics, page.stock, 100).length;
+      assert.ok(easy >= 4, `${id} has only ${easy} solutions with common words`);
+      assert.ok(
+        all < fewer.all && easy < fewer.easy,
+        `${id} needs fewer solutions than the page before: ${all}, with common words ${easy}`,
+      );
+      fewer = { all, easy };
       const { dead, first } = rules.measure(WORDS[k], page);
       assert.ok(
         dead / first > before,

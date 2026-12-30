@@ -2,6 +2,12 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.6] - 2026-12-30 15:41 UTC - Gleichmäßiger ansteigend
+
+### Geändert
+
+- Die Seiten werden jetzt Schritt für Schritt schwerer, und die ersten lassen dir die meisten Wege zum Ziel. Auf Deutsch sind die Seiten 1 bis 4 neu, auf Englisch die Seiten 1 bis 5. Du kannst sie noch einmal setzen.
+
 ## [0.1.5] - 2026-12-30 15:21 UTC - Wörter, die man kennt
 
 ### Geändert
