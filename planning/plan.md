@@ -7,7 +7,7 @@ A word game for people who like crosswords and word puzzles. Every topic needs a
 ## Decisions
 
 - **Fixed word lists per topic:** the game can only judge words it knows, and with fixed lists it can also tell whether a page can still be finished.
-- **Every page has a solution:** pages are made from a hidden solution plus a few spare letters.
+- **Every page has a solution with common words:** pages are made from a hidden solution plus a few spare letters. Rare words like SITAR count, but nobody has to know them.
 - **Difficulty:** measured as the share of possible first words that lead to a dead end, from about a fifth on the first page to about three quarters on the last. The first three pages also have at least 25 solutions.
 
 ## Phase index

@@ -15,12 +15,22 @@ import { preferredLanguage } from '../src/i18n.ts';
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
 import { PAGES } from '../src/pages.ts';
 import * as rules from '../src/rules.ts';
+import de from '../src/words/de.ts';
+import en from '../src/words/en.ts';
 import { type Topic, WORDS } from '../src/words/index.ts';
 
 const root = new URL('../', import.meta.url);
 const read = (file: string) => readFileSync(new URL(file, root), 'utf8');
 
 /* ---------- Words ---------- */
+for (const [k, { uncommon }] of Object.entries({ de, en }))
+  for (const [topic, list] of Object.entries(uncommon) as [Topic, string][]) {
+    const words = list.trim().split(/\s+/);
+    assert.equal(new Set(words).size, words.length, `${k}, ${topic}: twice under uncommon`);
+    const all = WORDS[k as LanguageId].topics[topic];
+    const unknown = words.filter((word) => !all.includes(word));
+    assert.deepEqual(unknown, [], `${k}, ${topic}: only under uncommon, but not under topics`);
+  }
 for (const [k, { letters, spare, rare, topics }] of Object.entries(WORDS)) {
   const known = new Set(letters);
   assert.equal(known.size, letters.length, `${k}: a letter is twice in the type case`);
@@ -61,6 +71,8 @@ for (const [topic, ...spellings] of [
         rules.fits(used.join(''), page.stock),
         `${id}: the solution takes too many letters`,
       );
+      const easy = rules.solve(WORDS[k].common, topics, page.stock, 4);
+      assert.ok(easy.length >= 4, `${id} has only ${easy.length} solutions with common words`);
       const { dead, first } = rules.measure(WORDS[k], page);
       assert.ok(
         dead / first > before,
@@ -79,6 +91,7 @@ for (const words of Object.values(WORDS))
     assert.equal(new Set(page.topics).size, 5);
     const { dead, solutions } = rules.measure(words, page);
     assert.ok(solutions > 1 && solutions < 60 && dead > 4);
+    assert.ok(rules.solve(words.common, page.topics, page.stock, 1).length);
   }
 
 /* ---------- Playing a page ---------- */
@@ -145,6 +158,17 @@ for (const words of Object.values(WORDS))
   assert.equal(rules.draftPage(words, { ...saved, topics: ['number', 'number'] }), null);
   assert.equal(rules.draftPage(words, { ...saved, letters: 'a1' }), null);
   assert.equal(rules.resume(words, page, null), null);
+}
+
+/* ---------- Hint ---------- */
+{
+  const words = WORDS.de;
+  const topics: Topic[] = ['instrument', 'number'];
+  const hint = (...letters: string[]) =>
+    rules.easiest(words, rules.begin({ topics, stock: rules.count(letters) }));
+  assert.equal(hint('SITAR', 'EINS')?.instrument, 'SITAR', 'an uncommon word if there is no other');
+  assert.equal(hint('SITAR', 'GEIGE', 'ELF')?.instrument, 'GEIGE', 'otherwise a common one');
+  assert.equal(hint('X'), undefined);
 }
 
 /* ---------- Languages ---------- */

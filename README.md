@@ -49,7 +49,7 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | `planning/` | Goal and phases, backlog, known problems of the environment |
 | `planning/prototype/` | The first playable version, a single page in German, and the check of its levels |
 
-**Adding words:** add them to their topic in `src/words/`, in capital letters without spaces and hyphens. More words make a page easier or more difficult. If `npm test` then reports that the fixed pages no longer get more difficult one by one, take another page from `npm run pages`, with a new `id`.
+**Adding words:** add them to their topic in `src/words/`, in capital letters without spaces and hyphens. Words that many players would not think of also go under `uncommon` in the same file: they count, but every page can be solved without them, and hints avoid them. More words make a page easier or more difficult. If `npm test` then reports that the fixed pages no longer get more difficult one by one, or that one has too few solutions with common words, take another page from `npm run pages`, with a new `id`.
 
 **Adding a language:** copy `src/lang/en.ts`, translate it, add a manifest in `public`, and add the language in `src/lang/index.ts`. It also needs its own words in `src/words/` and its own pages in `src/pages.ts`. The type check and `npm test` report anything missing. “What’s new?” then shows the English changelog.
 

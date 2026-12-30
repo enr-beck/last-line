@@ -52,7 +52,7 @@ function without(stock: Stock, text: string): Stock {
 
 /* Finds up to `limit` solutions. None at all means that it cannot work out. */
 export function solve(
-  words: Words,
+  words: Pick<Words, 'topics'>,
   topics: readonly Topic[],
   stock: Stock,
   limit: number,
@@ -115,7 +115,8 @@ function pick<T>(list: readonly T[], random: () => number): T {
   return item;
 }
 
-/* The letters of a hidden solution plus a few spare ones, so there is always a solution. */
+/* The letters of a hidden solution plus a few spare ones, so there is always a solution, and one with
+   common words. */
 export function makePage(words: Words, lines: number, spare: number, random: () => number): Page {
   const all = Object.keys(words.topics) as Topic[];
   const topics = new Set<Topic>();
@@ -123,7 +124,7 @@ export function makePage(words: Words, lines: number, spare: number, random: () 
   const isRare = (word: string) => Array.from(word).some((letter) => words.rare.includes(letter));
   const hidden = [...topics].map((topic) =>
     pick(
-      words.topics[topic].filter((word) => word.length <= LONGEST && !isRare(word)),
+      words.common.topics[topic].filter((word) => word.length <= LONGEST && !isRare(word)),
       random,
     ),
   );
@@ -247,8 +248,16 @@ export function resume(words: Words, page: Page, saved: unknown): Round | null {
 }
 
 /* Solutions with the lines that are set. Letters in open lines count as free. */
-export function solutions(words: Words, { page, lines }: Round, limit: number): Solution[] {
+export function solutions(
+  words: Pick<Words, 'topics'>,
+  { page, lines }: Round,
+  limit: number,
+): Solution[] {
   const used = lines.map((line) => (line.set ? line.text : '')).join('');
   const open = lines.filter((line) => !line.set).map((line) => line.topic);
   return solve(words, open, without(page.stock, used), limit);
 }
+
+/* One solution for a hint, with common words if the set lines still allow it */
+export const easiest = (words: Words, round: Round): Solution | undefined =>
+  solutions(words.common, round, 1)[0] ?? solutions(words, round, 1)[0];
