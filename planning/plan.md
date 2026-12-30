@@ -12,10 +12,10 @@ A word game for people who like crosswords and word puzzles. Every topic needs a
 
 ## Roadmap
 
-Enrico chose the first step on 2026-12-30, the other two are proposals. Each can be played on its own:
+Enrico chose the first two steps on 2026-12-30, the third is a proposal. Each can be played on its own:
 
 1. **Masterpiece** → Phase 003: a second goal on every page
-2. **Daily page**, see the backlog
+2. **Daily page** → Phase 004
 3. **Chapters** with a rule of their own, see the backlog
 
 ## Phase index
@@ -27,3 +27,4 @@ One file per phase, created with the skill `new-phase`. Small changes need none.
 | 001 | [phase-001-prototype-into-src.md](phase-001-prototype-into-src.md) | Last Line replaces the example game | done |
 | 002 | [phase-002-ready-for-testers.md](phase-002-ready-for-testers.md) | The first testers can play it and report back | in progress |
 | 003 | [phase-003-masterpiece.md](phase-003-masterpiece.md) | Every page has a second goal | done |
+| 004 | [phase-004-daily-page.md](phase-004-daily-page.md) | A new page every day, with a result to share | done |

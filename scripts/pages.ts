@@ -3,6 +3,7 @@
 import { type LanguageId, LANGUAGES } from '../src/lang/index.ts';
 import { makePage, measure, solve } from '../src/rules.ts';
 import { type Topic, WORDS } from '../src/words/index.ts';
+import { randomFrom } from './random.ts';
 
 /* dead: share of first words that lead to a dead end. first: how many words there should be to try.
    solutions: how many there are. common: how many of them have only common words, so that nobody has to know
@@ -21,17 +22,6 @@ const PROPOSALS = 4;
 const CLOSED = new Set<Topic>(
   'colour month weekday number planet country capital body instrument'.split(' ') as Topic[],
 );
-
-/* Random numbers that are the same every time (mulberry32) */
-function randomFrom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const [chosen, number] = process.argv.slice(2);
 for (const language of Object.keys(LANGUAGES) as LanguageId[]) {

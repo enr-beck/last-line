@@ -2,6 +2,14 @@
 
 Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.8] - 2026-12-30 16:02 UTC - Jeden Tag eine neue Seite
+
+### Neu
+
+- Die Seite des Tages: jede Nacht um zwölf eine neue, dieselbe für alle, die auf Deutsch spielen.
+- „Ergebnis teilen“ schickt deinen Freunden, wie viele Lettern du übrig hattest, ohne ein Wort zu verraten.
+- „Frühere Tage“ öffnet einen Kalender, in dem du verpasste Tage bis zurück zum 1. Dezember nachholen kannst.
+
 ## [0.1.7] - 2026-12-30 15:50 UTC - Meisterstücke
 
 ### Neu

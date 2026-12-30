@@ -18,7 +18,7 @@ interface WebsiteTexts {
 export const texts: Record<LanguageId, WebsiteTexts> = {
   de: {
     text: 'Finde zu jedem Thema ein Wort. Alle Zeilen kommen aus demselben Setzkasten, und der hat von jedem Buchstaben nur ein paar. Wer das E zu früh verschwendet, bekommt die letzte Zeile nicht mehr voll.',
-    facts: ['Worträtsel', 'Allein', `${pages} Seiten und endlos neue`],
+    facts: ['Worträtsel', 'Allein', `${pages} Seiten und jeden Tag eine neue`],
     alt: 'Eine Seite mit fünf Themen, zwei Zeilen sind schon gesetzt. Darunter der Setzkasten mit den übrigen Lettern.',
     features: [
       {
@@ -27,7 +27,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'Von leicht bis knifflig',
-        text: `${pages} feste Seiten werden Schritt für Schritt schwerer. Wer kaum Lettern übrig lässt, schafft ein Meisterstück. Danach mischt dir das Spiel beliebig viele neue.`,
+        text: `${pages} feste Seiten werden Schritt für Schritt schwerer. Wer kaum Lettern übrig lässt, schafft ein Meisterstück. Danach gibt es jeden Tag eine neue Seite für alle, und das Spiel mischt dir beliebig viele weitere.`,
       },
       {
         title: 'Geht das noch auf?',
@@ -54,7 +54,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
   },
   en: {
     text: 'Find a word for every topic. All lines are set from the same type case, and it only has a few of each letter. Whoever wastes the E early cannot finish the last line.',
-    facts: ['Word puzzle', 'Single-player', `${pages} pages and endless new ones`],
+    facts: ['Word puzzle', 'Single-player', `${pages} pages and a new one every day`],
     alt: 'A page with five topics, two lines are already set. Below it is the type case with the remaining letters.',
     features: [
       {
@@ -63,7 +63,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'From easy to tricky',
-        text: `${pages} fixed pages get harder step by step. Leave hardly any letters over and it is a masterpiece. After that, the game shuffles as many new ones as you like.`,
+        text: `${pages} fixed pages get harder step by step. Leave hardly any letters over and it is a masterpiece. After that, there is a new page for everyone every day, and the game shuffles as many more as you like.`,
       },
       {
         title: 'Can this still work out?',

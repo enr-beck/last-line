@@ -25,6 +25,7 @@ npm run dev
 | `npm run test:deploy` | Checks publishing on the server, also with Caddy if `CADDY` is the path to it. Needs Linux |
 | `npm run icons` | Draws the app icons again from `scripts/icon.svg` |
 | `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language, `npm run pages en 3` for one page |
+| `npm run daily` | Makes the daily pages for a year again. Replaces all of them, also the one of today, so only do it if words were removed |
 | `npm run website` | Puts texts and pictures for softcapgames.com into `dist`, after `npm run build` |
 | `npm run format` | Formats the code |
 
@@ -37,6 +38,8 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | `src/rules.ts` | The rules, the solver and the generator for new pages |
 | `src/words/` | The words for each topic, one file per language |
 | `src/pages.ts`, `scripts/pages.ts` | The fixed pages, and the search for them |
+| `src/daily.ts`, `src/daily-pages.ts`, `scripts/daily.ts` | The page of the day, the pages for a year, and how they are made |
+| `src/calendar.ts` | The calendar with the daily pages so far |
 | `src/game.ts` | The game on the page with all input |
 | `src/lang/`, `src/i18n.ts` | All texts, one file per language, and the choice of language |
 | `src/store.ts` | What the browser remembers |

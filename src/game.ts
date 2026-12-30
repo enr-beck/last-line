@@ -1,4 +1,5 @@
 /* The game on the page: the lines, the type case, and all input. The rules are in src/rules.ts. */
+import { dailyPage, dayId, dayOf, isPast } from './daily.ts';
 import { language, texts } from './i18n.ts';
 import { type FixedPage, PAGES } from './pages.ts';
 import {
@@ -35,8 +36,8 @@ import { WORDS } from './words/index.ts';
 const LIMIT = 99;
 
 let round: Round;
-/* The number of the fixed page, null on a shuffled one */
-let index: number | null = null;
+/* The id of the fixed or daily page, null on a shuffled one */
+let pageId: string | null = null;
 
 /* Letters left over for a masterpiece on this page */
 let target: number | null = null;
@@ -46,7 +47,17 @@ let report = '';
 
 const words = () => WORDS[language];
 const fixedPage = ({ topics, letters }: FixedPage): Page => ({ topics, stock: count([letters]) });
-const pageId = () => (index === null ? null : (PAGES[language][index]?.id ?? null));
+const indexOf = (id: string | null) => PAGES[language].findIndex((page) => page.id === id);
+
+export const today = () => dayId(new Date());
+
+const findPage = (id: string) =>
+  PAGES[language].find((page) => page.id === id) ??
+  (dayOf(id) && isPast(id, new Date()) ? dailyPage(language, id) : null);
+
+/* 30 December */
+export const dayName = (id: string) =>
+  dayOf(id)?.toLocaleDateString(texts.locale, { day: 'numeric', month: 'long' }) ?? '';
 const lineButton = (i: number) => $('lines').children[i] as HTMLElement | undefined;
 const say = (text: string) => ($('message').textContent = text);
 
@@ -59,16 +70,15 @@ export function solvedPages(): string[] {
     : [];
 }
 
-/* The best result on each fixed page. Pages solved before there were masterpieces have none. */
+/* The best result on each fixed and daily page. Pages solved before there were masterpieces have none. */
 const bestKey = () => `best.${language}`;
 export function bestResults(): Map<string, Best> {
   const saved = load(bestKey());
   const results = new Map<string, Best>();
   if (typeof saved !== 'object' || !saved) return results;
-  const entries = new Map<string, unknown>(Object.entries(saved));
-  for (const { id } of PAGES[language]) {
-    const best = readBest(entries.get(id));
-    if (best) results.set(id, best);
+  for (const [id, entry] of Object.entries(saved)) {
+    const best = readBest(entry);
+    if (best && (indexOf(id) >= 0 || dayOf(id))) results.set(id, best);
   }
   return results;
 }
@@ -82,16 +92,30 @@ export function drafts(): { id: string | null; round: Round }[] {
     if (typeof draft !== 'object' || !draft || !('id' in draft)) return [];
     const { id } = draft;
     if (id !== null && typeof id !== 'string') return [];
-    const fixed = PAGES[language].find((page) => page.id === id);
+    const fixed = id === null ? null : findPage(id);
     const page = id === null ? draftPage(words(), draft) : fixed && fixedPage(fixed);
     const old = page && resume(words(), page, draft);
     return old ? [{ id, round: old }] : [];
   });
 }
 
+export type PageState = 'new' | 'begun' | 'solved' | 'master';
+/* What the start screen and the calendar show about fixed and daily pages */
+export function pageStates(): (id: string) => PageState {
+  const begun = new Set(drafts().map(({ id }) => id));
+  const best = bestResults();
+  /* Daily pages only have a result */
+  const solved = new Set([...solvedPages(), ...[...best.keys()].filter(dayOf)]);
+  return (id) => {
+    if (begun.has(id)) return 'begun';
+    if (!solved.has(id)) return 'new';
+    return best.get(id)?.master ? 'master' : 'solved';
+  };
+}
+
 /* Only after a change, so that a look at a new shuffled page does not replace the old one yet. */
 function remember() {
-  const id = pageId();
+  const id = pageId;
   const others = drafts().filter((draft) => draft.id !== id);
   const begun = !isSolved(round) && round.lines.some((line) => line.text);
   const all = begun ? [{ id, round }, ...others] : others;
@@ -165,6 +189,7 @@ function draw() {
   $('game').classList.toggle('solved', solved);
   $('next').hidden = !solved;
   $('next').textContent = hasNext() ? texts.game.next : texts.start.shuffle;
+  $('share').hidden = !pageId || !dayOf(pageId) || !bestResults().has(pageId);
   for (const id of ['set', 'delete', 'check', 'hint', 'clear']) $(id).hidden = solved;
 }
 
@@ -177,14 +202,17 @@ const focusLine = () => lineButton(round.active)?.focus({ preventScroll: true })
 
 /* ---------- Pages ---------- */
 
-const hasNext = () => index !== null && index < PAGES[language].length - 1;
+function hasNext() {
+  const index = indexOf(pageId);
+  return index >= 0 && index < PAGES[language].length - 1;
+}
 
 function open(start: Round, title: string, resumed = false) {
   round = start;
   target = goal(words(), round.page);
   $('sheet').textContent = title;
   $('goal').textContent = target === null ? '' : texts.game.goal(target);
-  const best = bestResults().get(pageId() ?? '');
+  const best = bestResults().get(pageId ?? '');
   if (resumed) say(texts.game.resumed);
   else say(best ? texts.game.best(best.left) : texts.game.lines(round.lines.length));
   build();
@@ -193,32 +221,41 @@ function open(start: Round, title: string, resumed = false) {
   focusLine();
 }
 
+function openSaved(page: FixedPage, title: string) {
+  pageId = page.id;
+  const old = drafts().find(({ id }) => id === page.id)?.round;
+  open(old ?? begin(fixedPage(page)), title, !!old);
+}
+
 export function openPage(i: number) {
   const page = PAGES[language][i];
-  if (!page) return;
-  index = i;
-  const old = drafts().find(({ id }) => id === page.id)?.round;
-  open(old ?? begin(fixedPage(page)), texts.game.page(i + 1), !!old);
+  if (page) openSaved(page, texts.game.page(i + 1));
+}
+
+export function openDay(id: string) {
+  const page = dailyPage(language, id);
+  if (page) openSaved(page, dayName(id));
 }
 
 export function resumePage(id: string | null) {
   if (id !== null) {
-    openPage(PAGES[language].findIndex((page) => page.id === id));
+    if (dayOf(id)) openDay(id);
+    else openPage(indexOf(id));
     return;
   }
   const old = drafts().find((draft) => draft.id === null)?.round;
   if (!old) return;
-  index = null;
+  pageId = null;
   open(old, texts.game.shuffled, true);
 }
 
 export function shufflePage() {
-  index = null;
+  pageId = null;
   open(begin(shuffledPage(words(), Math.random)), texts.game.shuffled);
 }
 
 function next() {
-  if (index !== null && hasNext()) openPage(index + 1);
+  if (hasNext()) openPage(indexOf(pageId) + 1);
   else shufflePage();
 }
 
@@ -270,11 +307,10 @@ function set() {
   if (isSolved(round)) {
     const n = leftover(round);
     const master = target !== null && n <= target;
-    const id = pageId();
-    if (id !== null) {
-      save(solvedKey(), [...new Set([...solvedPages(), id])]);
+    if (pageId !== null) {
+      if (indexOf(pageId) >= 0) save(solvedKey(), [...new Set([...solvedPages(), pageId])]);
       const results = bestResults();
-      results.set(id, better(results.get(id), { left: n, master }));
+      results.set(pageId, better(results.get(pageId), { left: n, master }));
       save(bestKey(), Object.fromEntries(results));
     }
     say(master ? texts.game.masterpiece(n) : texts.game.solved(n));
@@ -284,8 +320,7 @@ function set() {
 }
 
 /* Opens the share menu of the device. Without one the report is copied, and without that it is shown. */
-async function sendReport() {
-  const text = report;
+async function send(text: string, copied: string) {
   if (typeof navigator.share === 'function')
     try {
       await navigator.share({ text });
@@ -296,10 +331,18 @@ async function sendReport() {
     }
   try {
     await navigator.clipboard.writeText(text);
-    say(texts.game.reportCopied);
+    say(copied);
   } catch {
     say(text);
   }
+}
+
+/* Names no words, so that it gives nothing away. The link leads to wherever this game is played. */
+function shareResult() {
+  const best = bestResults().get(pageId ?? '');
+  if (!pageId || !best) return;
+  const text = texts.game.shareText(dayName(pageId), best.left, best.master, target);
+  void send(`${text}\n${new URL('./', location.href).href}`, texts.game.shareCopied);
 }
 
 function check() {
@@ -350,7 +393,8 @@ function onKey(e: KeyboardEvent) {
 export function prepareGame() {
   addEventListener('keydown', onKey);
   $('next').onclick = next;
-  $('report').onclick = () => void sendReport();
+  $('report').onclick = () => void send(report, texts.game.reportCopied);
+  $('share').onclick = shareResult;
   const actions = { set, delete: deleteLetter, check, hint, clear, restart };
   for (const [id, action] of Object.entries(actions))
     $(id).onclick = () => {
