@@ -4,6 +4,10 @@
 
 A word game in a printing workshop. Find a word for every topic, but all lines are set from the same type case, and it only has a few of each letter. Whoever wastes the E early cannot finish the last line. The German title is *Wer hat das E?*.
 
+**[Play it in your browser](https://who-took-the-e.softcapgames.com/)**
+
+There are chapters of fixed pages that get harder step by step, from the second chapter on with a rule of their own, and a new page for everyone every day. After that, the game shuffles as many more as you like.
+
 It is available in English and German, each with its own words and pages, and starts in the preferred language of your browser. It can be installed as an app and then also runs without a network.
 
 ## Development
@@ -42,12 +46,13 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | `src/calendar.ts` | The calendar with the daily pages so far |
 | `src/game.ts` | The game on the page with all input |
 | `src/lang/`, `src/i18n.ts` | All texts, one file per language, and the choice of language |
+| `src/view.ts` | Finds elements of the page, and switches between its views |
 | `src/scheme.ts` | The choice between light and dark |
 | `src/store.ts` | What the browser remembers |
 | `src/changelog.ts`, `src/whats-new.ts` | Reads the changelog, and shows it under “What’s new?” |
 | `src/pwa.ts`, `src/service-worker.ts` | Installable app, offline copy and notice about new versions |
 | `src/address.ts` | Address of the game, imprint and privacy notice |
-| `src/move/`, `src/transfer.ts` | What the old address shows, and how the progress gets to the new one |
+| `src/move/`, `src/transfer.ts`, `src/arrival.ts` | What the old address shows, and how the progress gets to the new one |
 | `public/softcap-splash.js` | The intro of Soft Cap Games, an unchanged copy from [soft-cap-brand](https://github.com/enr-beck/soft-cap-brand) |
 | `scripts/website.ts`, `scripts/website-texts.ts` | Pictures and texts for the page about the game on softcapgames.com |
 | `scripts/website-reminder.ts` | Reminds of these texts in pull requests that bring something new |
@@ -71,7 +76,7 @@ Along with the game, CI publishes `website/`: texts, pictures and highlights for
 gh api -X POST repos/enr-beck/who-took-the-e/pages -f build_type=workflow
 ```
 
-From the next push to `main` on, the game is at <https://enr-beck.github.io/who-took-the-e/>. A private repository needs a paid plan for this.
+It now only shows the way to the new address, see `MOVED` below. Without `MOVED`, the game itself is at <https://enr-beck.github.io/who-took-the-e/>. A private repository needs a paid plan for this.
 
 **Own server:** the game runs at <https://who-took-the-e.softcapgames.com/>, behind the Caddy of [quadrant-reign](https://github.com/enr-beck/quadrant-reign). With `MOVED`, the old address <https://enr-beck.github.io/who-took-the-e/> forwards browsers there and takes the progress along. The installed app of the old address explains the move instead. Setting it up, once:
 

@@ -16,6 +16,7 @@
     "test:browser": "npm run build && playwright test",
     "icons": "node scripts/icons.ts",
     "pages": "node scripts/pages.ts",
+    "daily": "node scripts/daily.ts",
     "website": "node scripts/website.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
