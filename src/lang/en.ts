@@ -30,6 +30,7 @@ const en: Texts = {
       'The blank: a letter without a face that stands for any other.',
       'The given letter: in one line, one letter is already decided.',
       'The double: one topic is there twice and needs two different words.',
+      'The ligature: two letters are cast together and only go into a word as a pair.',
     ],
     previousChapter: 'Previous chapter',
     nextChapter: 'Next chapter',
@@ -57,6 +58,13 @@ const en: Texts = {
     place: (letter, n) => `letter ${n} is ${letter}`,
     twiceRule: 'One topic is there twice. Find two different words for it.',
     twice: (word) => `${word} is already in the other line. Find a second word.`,
+    ligatureRule: (pair) =>
+      `${pair} is cast in one piece. It only fits into a word that has both side by side.`,
+    ligature: (pair, n) => `${pair} in one piece, ${n} left`,
+    ligatureUsed: (pair) =>
+      `${pair} is now in the line, in one piece. “Delete” takes out both together.`,
+    letterJoined: (letter, pair) => `${letter}, no single one left, only in one piece as ${pair}`,
+    joined: (letter, pair) => `There is no single ${letter} left, only ${pair} in one piece.`,
     isSet: 'set',
     set: 'Set line',
     delete: 'Delete',
@@ -107,6 +115,8 @@ const en: Texts = {
       'In chapter 3, a letter is given in one line. You type it as well, it comes from the type case like all others.',
     twice:
       'In chapter 4, one topic is there twice. Both lines need different words, and it does not matter which one is where.',
+    ligature:
+      'In chapter 5, two letters are cast in one piece. Tap that piece, or type the letters one after the other and it steps in by itself.',
     masterpiece:
       'A masterpiece leaves as few letters as possible. How many it may be at most is at the top of the page. Common words are always enough.',
   },

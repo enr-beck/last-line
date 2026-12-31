@@ -103,7 +103,7 @@ async function pageOf(language: LanguageId, changelog: string) {
         viewport: DESKTOP,
         part: '#workshop',
         act: async (page) => {
-          await setLines(3, 2, 3)(page);
+          await setLines(5, 2, 3)(page);
           /* Some room around the only part to show */
           await page.addStyleTag({ content: '#workshop { padding: 24px }' });
         },
@@ -113,11 +113,11 @@ async function pageOf(language: LanguageId, changelog: string) {
     screens: [
       await phone('check', {
         act: async (page) => {
-          await setLines(4, 2, 0)(page);
+          await setLines(6, 2, 0)(page);
           await page.locator('#check').click();
         },
       }),
-      await phone('solved', { act: setLines(1, 4, 0) }),
+      await phone('solved', { act: setLines(2, 4, 0) }),
       await phone('pages', {
         saved: { [`solved.${language}`]: PAGES[language].slice(0, 3).map(({ id }) => id) },
       }),

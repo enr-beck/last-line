@@ -7,11 +7,12 @@ import {
   BLANK_PAGES,
   chapters,
   GIVEN_PAGES,
+  LIGATURE_PAGES,
   PAGES,
   toPage,
   TWICE_PAGES,
 } from '../../src/pages.ts';
-import { begin, count, easiest, goal, solve } from '../../src/rules.ts';
+import { begin, count, easiest, fits, goal, size, solve } from '../../src/rules.ts';
 import { type Topic, WORDS } from '../../src/words/index.ts';
 import { expectToFit, KEY, watchErrors } from './helpers.ts';
 import { compartment, play, solutionOf, tap, type } from './play.ts';
@@ -62,7 +63,7 @@ for (const [language, how] of [
         await expect(page.locator('#lines button')).toHaveCount(fixed.topics.length);
         await expectLinesAndCaseTogether(page);
         await play(page, language, i, how);
-        const left = fixed.letters.length - solutionOf(language, i).join('').length;
+        const left = size(toPage(fixed).stock) - solutionOf(language, i).join('').length;
         const target = goal(WORDS[language], toPage(fixed))!;
         const master = left <= target;
         if (master) masterpieces++;
@@ -143,17 +144,20 @@ test('lines are written, deleted, set and opened again', async ({ page }) => {
 
 test('says why a letter does not work, also for umlauts and ß', async ({ page }) => {
   await page.goto('./');
-  /* Has exactly one Ä */
-  await page.locator('#sheets button').nth(3).click();
+  /* A page with exactly one of an umlaut */
+  const [index, umlaut] = PAGES.de.flatMap(({ letters }, i) =>
+    ['Ä', 'Ö', 'Ü'].filter((x) => letters.split(x).length === 2).map((x) => [i, x] as const),
+  )[0]!;
+  await page.locator('#sheets button').nth(index).click();
   const press = (key: string) =>
     page.evaluate((k) => dispatchEvent(new KeyboardEvent('keydown', { key: k })), key);
   await press('ß');
   await expect(message(page)).toHaveText(de.game.missing('ẞ'));
-  await press('ä');
-  await expect(word(page, 0)).toHaveText('Ä');
-  await press('ä');
-  await expect(message(page)).toHaveText(de.game.used('Ä'));
-  await expect(compartment(page, 'Ä')).toHaveAttribute('aria-disabled', 'true');
+  await press(umlaut.toLowerCase());
+  await expect(word(page, 0)).toHaveText(umlaut);
+  await press(umlaut.toLowerCase());
+  await expect(message(page)).toHaveText(de.game.used(umlaut));
+  await expect(compartment(page, umlaut)).toHaveAttribute('aria-disabled', 'true');
   /* An empty compartment also answers when it is tapped. Playwright takes it for disabled. */
   await compartment(page, 'X').click({ force: true });
   await expect(message(page)).toHaveText(de.game.missing('X'));
@@ -174,11 +178,11 @@ test('tells whether the page can still work out, and gives a hint', async ({ pag
   await expect(message(page)).toHaveText(
     de.game.startsWith(de.topics[topic], hinted.charAt(0), hinted.length),
   );
-  /* A first word that is right, but leaves too little for the others */
-  const used = new Set(all.map((solution) => solution[0]));
-  const fits = (text: string) =>
-    Object.entries(count([text])).every(([letter, n]) => n <= (stock[letter] ?? 0));
-  const trap = words.topics[topic].find((text) => fits(text) && !used.has(text))!;
+  /* A word that is right, but leaves too little for the others */
+  const [at, trap] = topics
+    .flatMap((topic, i) => words.topics[topic].map((text) => [i, text] as const))
+    .find(([i, text]) => fits(text, stock) && !all.some((solution) => solution[i] === text))!;
+  await line(page, at).click();
   await type(page, trap);
   await page.keyboard.press('Enter');
   await expect(message(page)).toHaveText(de.game.wordSet(trap));
@@ -250,7 +254,7 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
       await page.keyboard.press('Enter');
     }
   };
-  const all6 = PAGES.de.length;
+  const inChapter = PAGES.de.length;
   /* Solved before there were masterpieces */
   await page.addInitScript(
     ([key, value]) => {
@@ -260,7 +264,7 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
   );
   await page.goto('./');
   const first = page.locator('#sheets button').first();
-  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 0));
+  await expect(progress(page)).toHaveText(de.start.progress(1, inChapter, 0));
   await first.click();
   await expect(message(page)).toHaveText(de.game.lines(topics.length));
   await set(worst);
@@ -273,7 +277,7 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
   await expect(page.locator('#game')).toHaveClass(/masterpiece/);
   await expectToFit(page);
   await page.locator('#home').click();
-  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 1));
+  await expect(progress(page)).toHaveText(de.start.progress(1, inChapter, 1));
   await expect(first).toHaveAttribute('aria-label', de.start.page(1, 'master'));
 
   /* A worse result later changes nothing. */
@@ -281,13 +285,13 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
   await expect(message(page)).toHaveText(de.game.best(left(best)));
   await set(worst);
   await page.reload();
-  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 1));
+  await expect(progress(page)).toHaveText(de.start.progress(1, inChapter, 1));
   await page.evaluate(
-    (key) => localStorage.setItem(key, '{"x":1,"' + 'de-12":7}'),
-    KEY + 'best.de',
+    ([key, id]) => localStorage.setItem(key!, `{"x":1,"${id}":7}`),
+    [KEY + 'best.de', id],
   );
   await page.reload();
-  await expect(progress(page)).toHaveText(de.start.progress(1, all6, 0));
+  await expect(progress(page)).toHaveText(de.start.progress(1, inChapter, 0));
 });
 
 test('chapter 2 has a blank that stands for a missing letter', async ({ page }) => {
@@ -297,11 +301,12 @@ test('chapter 2 has a blank that stands for a missing letter', async ({ page }) 
   await expect(page.locator('#chapter')).toHaveText(de.start.chapter(2));
   await expect(page.locator('#rule')).toHaveText(de.start.rules[1]!);
   await expectToFit(page);
-  const { letters } = BLANK_PAGES.de[5]!;
+  const last = BLANK_PAGES.de.length - 1;
+  const { letters } = BLANK_PAGES.de[last]!;
   const missing = Array.from(WORDS.de.letters).filter((letter) => !letters.includes(letter));
   const [first, second] = missing as [string, string];
-  await page.locator('#sheets button').nth(5).click();
-  await expect(page.locator('#sheet')).toHaveText(de.game.page(12));
+  await page.locator('#sheets button').nth(last).click();
+  await expect(page.locator('#sheet')).toHaveText(de.game.page(PAGES.de.length + last + 1));
   await expect(message(page)).toHaveText(de.game.blankFree);
   await expectLinesAndCaseTogether(page);
   const blank = page.locator('#blank');
@@ -328,8 +333,12 @@ test('chapter 2 has a blank that stands for a missing letter', async ({ page }) 
 });
 
 test('chapter 3 gives a letter that the word must have in its place', async ({ page }) => {
-  const { topics, given } = GIVEN_PAGES.de[0]!;
-  expect([topics[0], given]).toEqual(['month', { line: 0, at: 2, letter: 'N' }]);
+  const { topics, letters, given } = GIVEN_PAGES.de[0]!;
+  const { line: i, at, letter } = given!;
+  const text = solutionOf('de', 2 * PAGES.de.length)[i]!;
+  const start = text.slice(0, at);
+  /* Another letter that is still there */
+  const other = Array.from(letters).find((x) => x !== letter && !start.includes(x))!;
   await page.goto('./');
   for (const n of [2, 3]) {
     await page.locator('#next-chapter').click();
@@ -340,44 +349,53 @@ test('chapter 3 gives a letter that the word must have in its place', async ({ p
   await page.locator('#sheets button').first().click();
   await expect(message(page)).toHaveText(de.game.givenRule);
   await expectLinesAndCaseTogether(page);
-  const frames = line(page, 0).locator('.place');
-  await expect(frames).toHaveCount(3);
-  await expect(frames.last()).toHaveAttribute('data-given', 'N');
-  const name = `${de.topics.month}, ${de.game.place('N', 3)}`;
-  await expect(line(page, 0)).toHaveAttribute('aria-label', name);
+  const frames = line(page, i).locator('.place');
+  await expect(frames).toHaveCount(at + 1);
+  await expect(frames.last()).toHaveAttribute('data-given', letter);
+  const topic = de.topics[topics[i]!];
+  const name = `${topic}, ${de.game.place(letter, at + 1)}`;
+  await expect(line(page, i)).toHaveAttribute('aria-label', name);
 
-  await type(page, 'JA');
+  await line(page, i).click();
+  await type(page, start);
   await expect(frames).toHaveCount(1);
-  await tap(page, 'R');
-  await expect(message(page)).toHaveText(de.game.given('N', 3));
-  await expect(word(page, 0)).toHaveText('JA');
-  await type(page, 'N');
+  await tap(page, other);
+  await expect(message(page)).toHaveText(de.game.given(letter, at + 1));
+  await expect(word(page, i)).toHaveText(start);
+  await type(page, letter);
   await expect(frames).toHaveCount(0);
   await page.keyboard.press('Backspace');
   await expect(frames).toHaveCount(1);
-  await type(page, 'NUAR');
+  await type(page, text.slice(at));
   await page.keyboard.press('Enter');
-  await expect(message(page)).toHaveText(de.game.wordSet('JANUAR'));
-  await expect(line(page, 0)).toHaveAttribute(
-    'aria-label',
-    `${de.topics.month}, ${de.game.isSet} JANUAR`,
-  );
+  await expect(message(page)).toHaveText(de.game.wordSet(text));
+  await expect(line(page, i)).toHaveAttribute('aria-label', `${topic}, ${de.game.isSet} ${text}`);
   await page.locator('#home').click();
   await expect(page.locator('#chapter')).toHaveText(de.start.chapter(3));
 });
 
 test('chapter 4 needs two different words for the same topic', async ({ page }) => {
-  /* Has enough letters for HIRN twice */
-  expect(TWICE_PAGES.de[1]!.topics).toEqual(['tree', 'body', 'body', 'vegetable']);
+  /* The first page with enough letters for the same word twice, and for another one after it */
+  const [index, i, same, other] = TWICE_PAGES.de.flatMap((fixed, index) => {
+    const { topics, stock } = toPage(fixed);
+    const i = topics.findIndex((topic, at) => topics[at + 1] === topic);
+    const fitting = WORDS.de.topics[topics[i]!];
+    return fitting.flatMap((same) =>
+      fits(same + same, stock)
+        ? fitting
+            .filter((other) => other !== same && fits(same + other, stock))
+            .map((other) => [index, i, same, other] as const)
+        : [],
+    );
+  })[0]!;
   await page.goto('./');
   for (const n of [2, 3, 4]) {
     await page.locator('#next-chapter').click();
     await expect(page.locator('#chapter')).toHaveText(de.start.chapter(n));
   }
   await expect(page.locator('#rule')).toHaveText(de.start.rules[3]!);
-  await expect(page.locator('#next-chapter')).toBeDisabled();
   await expectToFit(page);
-  await page.locator('#sheets button').nth(1).click();
+  await page.locator('#sheets button').nth(index).click();
   await expect(message(page)).toHaveText(de.game.twiceRule);
   await expectLinesAndCaseTogether(page);
   const set = async (i: number, text: string) => {
@@ -385,17 +403,68 @@ test('chapter 4 needs two different words for the same topic', async ({ page }) 
     await type(page, text);
     await page.keyboard.press('Enter');
   };
-  await set(1, 'HIRN');
-  await expect(message(page)).toHaveText(de.game.wordSet('HIRN'));
-  await set(2, 'HIRN');
-  await expect(message(page)).toHaveText(de.game.twice('HIRN'));
+  await set(i, same);
+  await expect(message(page)).toHaveText(de.game.wordSet(same));
+  await set(i + 1, same);
+  await expect(message(page)).toHaveText(de.game.twice(same));
   /* The word is right, so there is nothing to report. */
   await expect(page.locator('#report')).toBeHidden();
   await expectLinesAndCaseTogether(page);
-  await expect(line(page, 2)).not.toHaveClass(/set/);
+  await expect(line(page, i + 1)).not.toHaveClass(/set/);
   await page.locator('#clear').click();
-  await set(2, 'OHR');
-  await expect(message(page)).toHaveText(de.game.wordSet('OHR'));
+  await set(i + 1, other);
+  await expect(message(page)).toHaveText(de.game.wordSet(other));
+});
+
+test('chapter 5 has two letters in one piece', async ({ page }) => {
+  await page.goto('./');
+  for (const n of [2, 3, 4, 5]) {
+    await page.locator('#next-chapter').click();
+    await expect(page.locator('#chapter')).toHaveText(de.start.chapter(n));
+  }
+  await expect(page.locator('#rule')).toHaveText(de.start.rules[4]!);
+  await expect(page.locator('#next-chapter')).toBeDisabled();
+  await expectToFit(page);
+  /* A page without any single letter of its ligature */
+  const index = LIGATURE_PAGES.de.findIndex(
+    ({ letters, ligature }) => !Array.from(ligature!).some((letter) => letters.includes(letter)),
+  );
+  const pair = LIGATURE_PAGES.de[index]!.ligature!;
+  const [first, second] = Array.from(pair) as [string, string];
+  await page.locator('#sheets button').nth(index).click();
+  await expect(message(page)).toHaveText(de.game.ligatureRule(pair));
+  await expectLinesAndCaseTogether(page);
+  const piece = page.locator('#ligature');
+  const inLine = line(page, 0).locator('.ligature');
+  await expect(piece).toHaveAttribute('aria-label', de.game.ligature(pair, 1));
+  await expect(compartment(page, first)).toHaveAttribute(
+    'aria-label',
+    de.game.letterJoined(first, pair),
+  );
+
+  await type(page, second);
+  await expect(message(page)).toHaveText(de.game.joined(second, pair));
+  await expect(word(page, 0)).toHaveText('');
+  /* On the keyboard, both letters are typed, and it still is only one piece. */
+  await type(page, pair);
+  await expect(word(page, 0)).toHaveText(pair);
+  await expect(inLine).toHaveText(pair);
+  await expect(message(page)).toHaveText(de.game.ligatureUsed(pair));
+  await expect(piece).toHaveAttribute('aria-label', de.game.ligature(pair, 0));
+  await type(page, second);
+  await expect(message(page)).toHaveText(de.game.used(second));
+  await expectToFit(page);
+  await expectLinesAndCaseTogether(page);
+
+  await page.reload();
+  await page.locator('#play').click();
+  await expect(inLine).toHaveText(pair);
+  await page.keyboard.press('Backspace');
+  await expect(word(page, 0)).toHaveText('');
+  await piece.click();
+  await expect(inLine).toHaveText(pair);
+  await piece.click();
+  await expect(word(page, 0)).toHaveText(pair);
 });
 
 test('the page of the day can be solved and shared, and changes at midnight', async ({ page }) => {
@@ -449,7 +518,7 @@ test('the page of the day can be solved and shared, and changes at midnight', as
   );
   await expectToFit(page);
   await page.locator('#home').click();
-  /* It does not count as one of the six pages. */
+  /* It does not count as one of the pages of the chapter. */
   await expect(progress(page)).toHaveText(de.start.progress(0, PAGES.de.length, 0));
   await state('6. März', 'new');
   await page.clock.setFixedTime(new Date(2027, 2, 5, 23, 55));
@@ -580,7 +649,9 @@ for (const way of ['share', 'copy'] as const)
     await page.locator('#play').click();
     const report = page.locator('#report');
     await expect(report).toBeHidden();
-    await type(page, 'BA');
+    /* Two letters that are no word */
+    const text = PAGES.de[0]!.letters.slice(0, 2);
+    await type(page, text);
     await page.keyboard.press('Enter');
     await expect(report).toBeVisible();
     await expectToFit(page);
@@ -589,10 +660,10 @@ for (const way of ['share', 'copy'] as const)
     const topic = de.topics[PAGES.de[0]!.topics[0]!];
     await expect(page.locator('body')).toHaveAttribute(
       'data-sent',
-      de.game.reportText('BA', topic),
+      de.game.reportText(text, topic),
     );
     await expect(message(page)).toHaveText(
-      way === 'share' ? de.game.unknown('BA', topic) : de.game.reportCopied,
+      way === 'share' ? de.game.unknown(text, topic) : de.game.reportCopied,
     );
     await page.keyboard.press('Backspace');
     await expect(report).toBeHidden();

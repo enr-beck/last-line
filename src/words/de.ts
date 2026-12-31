@@ -6,6 +6,8 @@ const de = {
   spare: 'EEENNRIAASTLDUOHK',
   /* Would give away the word on a small page, so the generator avoids them */
   rare: 'QXYẞ',
+  /* Pairs that can be cast in one piece. Printers really had the first four. */
+  ligatures: 'CH CK ST TZ EI',
   topics: {
     colour: `
       ROT BLAU GRÜN GELB WEIẞ SCHWARZ GRAU BRAUN ROSA LILA ORANGE VIOLETT TÜRKIS BEIGE PINK GOLD

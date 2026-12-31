@@ -12,6 +12,8 @@ export interface Words {
   letters: string;
   spare: string;
   rare: string;
+  /* Pairs of letters that many words have, for the chapter with ligatures */
+  ligatures: string;
   /* All words that count */
   topics: Topics;
   /* The ones that players can be expected to think of */

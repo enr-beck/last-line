@@ -2,6 +2,18 @@
 
 What players notice in Who Took the E, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.15] - 2026-12-31 20:23 UTC - Ten pages and the ligature
+
+<!-- highlight -->
+
+### Added
+
+- Chapter 5, the ligature: two letters like CH are cast in one piece and only go into a word as a pair. ([#23](https://github.com/enr-beck/who-took-the-e/pull/23))
+
+### Changed
+
+- Every chapter now has ten pages instead of six, so it gets harder more gently. All of them are new, and you start from the beginning in the chapters. Pages of the day and their results stay. ([#23](https://github.com/enr-beck/who-took-the-e/pull/23))
+
 ## [0.1.14] - 2026-12-31 01:04 UTC - A new address
 
 ### Changed
