@@ -1,6 +1,12 @@
 # Changelog
 
-What players notice in Last Line, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
+What players notice in Who Took the E, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
+
+## [0.1.13] - 2026-12-31 00:35 UTC - A new name
+
+### Changed
+
+- The game is now called “Who Took the E?” instead of “Last Line”. Your progress and your settings stay. ([#18](https://github.com/enr-beck/who-took-the-e/pull/18))
 
 ## [0.1.12] - 2026-12-30 22:33 UTC - Chapters 3 and 4
 

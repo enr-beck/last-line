@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-export const KEY = 'last-line.';
+export const KEY = 'who-took-the-e.';
 
 /* Fails the test on any error in the page */
 export function watchErrors(page: Page) {

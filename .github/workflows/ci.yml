@@ -5,7 +5,7 @@ name: CI
 # (Settings → Secrets and variables → Actions). Without GAME_HOST, the game is only on GitHub Pages,
 # and without GitHub Pages it is only checked.
 #   variable GAME_HOST         address of the server
-#   secret   GAME_SSH_KEY      private key of the user deploy-last-line
+#   secret   GAME_SSH_KEY      private key of the user deploy-who-took-the-e
 #   secret   GAME_KNOWN_HOSTS  host key of the server
 #   secret   WEBSITE_TOKEN     starts the update of softcapgames.com, see "Publishing" in README.md
 on:
@@ -116,7 +116,7 @@ jobs:
           name: release
       - name: Upload and switch over
         env:
-          HOST: deploy-last-line@${{ vars.GAME_HOST }}
+          HOST: deploy-who-took-the-e@${{ vars.GAME_HOST }}
           SSH_KEY: ${{ secrets.GAME_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.GAME_KNOWN_HOSTS }}
         run: |
@@ -127,7 +127,7 @@ jobs:
           scp -q -o StrictHostKeyChecking=yes release.tgz "$HOST:$archive"
           ssh -o StrictHostKeyChecking=yes "$HOST" bash -s -- "$GITHUB_SHA" "$archive" < deploy/deploy.sh
       - name: Check from outside
-        run: test "$(curl -fsS --retry 5 --retry-all-errors --retry-delay 5 https://last-line.softcapgames.com/version.txt)" = "$GITHUB_SHA"
+        run: test "$(curl -fsS --retry 5 --retry-all-errors --retry-delay 5 https://who-took-the-e.softcapgames.com/version.txt)" = "$GITHUB_SHA"
 
   # Only once GitHub Pages is switched on, see "Publishing" in README.md
   deploy:

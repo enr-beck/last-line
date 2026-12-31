@@ -40,7 +40,7 @@ function chapterOf(index: number) {
   return chapters(language).findIndex((pages) => index < (end += pages.length));
 }
 
-/* The title from the letters of the type case. The last letter of the last line has not found its place yet. */
+/* The title from the letters of the type case. The last piece of the last row has not found its place yet. */
 function drawTitle() {
   const rows = texts.title.split(' ').map((word) => Array.from(word));
   const columns = Math.max(...rows.map((letters) => letters.length));

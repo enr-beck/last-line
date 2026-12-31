@@ -1,8 +1,8 @@
-# Last Line
+# Who Took the E?
 
-[![CI](https://github.com/enr-beck/last-line/actions/workflows/ci.yml/badge.svg)](https://github.com/enr-beck/last-line/actions/workflows/ci.yml)
+[![CI](https://github.com/enr-beck/who-took-the-e/actions/workflows/ci.yml/badge.svg)](https://github.com/enr-beck/who-took-the-e/actions/workflows/ci.yml)
 
-A word game in a printing workshop. Find a word for every topic, but all lines are set from the same type case, and it only has a few of each letter. Whoever wastes the E early cannot finish the last line. The German title is *Letzte Zeile*.
+A word game in a printing workshop. Find a word for every topic, but all lines are set from the same type case, and it only has a few of each letter. Whoever wastes the E early cannot finish the last line. The German title is *Wer hat das E?*.
 
 It is available in English and German, each with its own words and pages, and starts in the preferred language of your browser. It can be installed as an app and then also runs without a network.
 
@@ -67,21 +67,21 @@ Along with the game, CI publishes `website/`: texts, pictures and highlights for
 **GitHub Pages:** switch it on once, under Settings → Pages → Source: GitHub Actions, or with
 
 ```bash
-gh api -X POST repos/enr-beck/last-line/pages -f build_type=workflow
+gh api -X POST repos/enr-beck/who-took-the-e/pages -f build_type=workflow
 ```
 
-From the next push to `main` on, the game is at <https://enr-beck.github.io/last-line/>. A private repository needs a paid plan for this.
+From the next push to `main` on, the game is at <https://enr-beck.github.io/who-took-the-e/>. A private repository needs a paid plan for this.
 
-**Own server:** the game then also runs at <https://last-line.softcapgames.com/>, behind the Caddy of [quadrant-reign](https://github.com/enr-beck/quadrant-reign). Setting it up, once:
+**Own server:** the game then also runs at <https://who-took-the-e.softcapgames.com/>, behind the Caddy of [quadrant-reign](https://github.com/enr-beck/quadrant-reign). Setting it up, once:
 
-1. **DNS:** `last-line.softcapgames.com` gets an A record with the address of the server.
+1. **DNS:** `who-took-the-e.softcapgames.com` gets an A record with the address of the server.
 2. **Server:** the key belongs only to GitHub Actions and may only publish this game.
 
    ```bash
-   ssh-keygen -t ed25519 -N "" -C last-line-deploy -f deploy_key
-   scp deploy/setup.sh root@<server>:/root/last-line-setup.sh
-   scp deploy_key.pub root@<server>:/root/last-line_deploy_key.pub
-   ssh root@<server> bash /root/last-line-setup.sh /root/last-line_deploy_key.pub
+   ssh-keygen -t ed25519 -N "" -C who-took-the-e-deploy -f deploy_key
+   scp deploy/setup.sh root@<server>:/root/who-took-the-e-setup.sh
+   scp deploy_key.pub root@<server>:/root/who-took-the-e_deploy_key.pub
+   ssh root@<server> bash /root/who-took-the-e-setup.sh /root/who-took-the-e_deploy_key.pub
    ```
 
 3. **GitHub**, under Settings → Secrets and variables → Actions:

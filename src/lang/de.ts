@@ -2,7 +2,7 @@
 const de = {
   locale: 'de-DE',
   name: 'Deutsch',
-  title: 'Letzte Zeile',
+  title: 'Wer hat das E?',
   start: {
     intro:
       'Finde zu jedem Thema ein Wort. Der Setzkasten muss für alle Zeilen reichen, also geh sparsam mit den Buchstaben um.',
@@ -80,12 +80,12 @@ const de = {
       `Ein Meisterstück! ${left ? `Nur ${left} ${left === 1 ? 'Letter' : 'Lettern'}` : 'Keine Letter'} übrig.`,
     share: 'Ergebnis teilen',
     shareText: (day: string, left: number, master: boolean, goal: number | null) =>
-      `Letzte Zeile, ${day}: ${left} ${left === 1 ? 'Letter' : 'Lettern'} übrig` +
+      `Wer hat das E? ${day}: ${left} ${left === 1 ? 'Letter' : 'Lettern'} übrig` +
       (master ? ', ein Meisterstück ★' : goal === null ? '' : ` (Meisterstück: höchstens ${goal})`),
     shareCopied: 'Dein Ergebnis ist kopiert. Füge es ein, wo du es teilen willst.',
     report: 'Wort melden',
     reportText: (word: string, topic: string) =>
-      `Fehlendes Wort in „Letzte Zeile“ (Deutsch): ${word}, Thema „${topic}“`,
+      `Fehlendes Wort in „Wer hat das E?“ (Deutsch): ${word}, Thema „${topic}“`,
     reportCopied: 'Die Meldung ist kopiert. Schick sie an die Person, von der du das Spiel hast.',
     restarted: 'Alle Lettern liegen wieder im Kasten.',
     /* A limit instead of the number means that there are even more. */

@@ -1,4 +1,4 @@
-# Last Line
+# Who Took the E?
 
 A game for the browser, in TypeScript without a framework and built with Vite. `README.md` has all commands and what is in which file. Keep it up to date when any of that changes.
 
