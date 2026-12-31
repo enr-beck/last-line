@@ -1,0 +1,4 @@
+<!-- Mask for one footprint of the magpie, walking to the right -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 26">
+  <path d="M2 13H30M14 13 25 3M14 13 25 23" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" />
+</svg>

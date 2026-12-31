@@ -60,7 +60,11 @@ for (const [topic, ...spellings] of [
   const ids = languages.flatMap(allPages).map(({ id }) => id);
   assert.equal(new Set(ids).size, ids.length, 'solved pages are saved under their id');
   for (const k of languages)
-    assert.equal(LANGUAGES[k].start.rules.length, chapters(k).length, `${k}: a rule per chapter`);
+    assert.equal(
+      LANGUAGES[k].start.chapters.length,
+      chapters(k).length,
+      `${k}: a name per chapter`,
+    );
   const all = languages.flatMap((k) =>
     chapters(k).map((pages, chapter) => ({ k, pages, chapter: chapter + 1 })),
   );

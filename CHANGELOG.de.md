@@ -2,6 +2,18 @@
 
 Was sich für Spieler in „Wer hat das E?“ ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.16] - 2026-12-31 22:49 UTC - Der Diebstahl des E
+
+### Neu
+
+- Im Namen des Spiels fehlt das E. Nur sein Umriss und ein paar Spuren sind noch da, und der Dieb versteckt sich auf dem Startbildschirm.
+- Ist eine Seite fertig, rollt eine Farbwalze darüber.
+
+### Geändert
+
+- Die Kapitel sind jetzt Fallakten mit eigenem Zeichen, und du siehst alle auf einmal. Sind alle Seiten eines Kapitels gesetzt, bekommt es einen Stempel.
+- Gesetzte Zeilen sehen aus wie echter Druck, auf Papier und mit ungleichmäßiger Farbe.
+
 ## [0.1.15] - 2026-12-31 20:23 UTC - Zehn Seiten und die Ligatur
 
 ### Neu

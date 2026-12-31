@@ -22,6 +22,31 @@
     <!-- The intro of Soft Cap Games. First and not as a module, so that the game does not flash up before it -->
     <script vite-ignore src="./softcap-splash.js"></script>
 
+    <!-- The stolen E, and a sign for each chapter -->
+    <svg width="0" height="0" class="signs" aria-hidden="true">
+      <g id="stolen">
+        <rect class="edge" x="-17" y="-17" width="34" height="36" rx="2.5" />
+        <rect class="metal" x="-17" y="-17" width="31" height="32" rx="2" />
+        <path class="letter" d="M-12-11H9V-3H4V-6H-2V-3H3V2H-2V5H4V2H9V10H-12V5H-9V-6H-12Z" />
+      </g>
+      <symbol id="sign-1" viewBox="0 0 24 24">
+        <path d="M5 14a7 7 0 1 1 14 0M8 17a5 5 0 1 1 8-1M12 12v8M12 9a3 3 0 0 0-3 3" />
+      </symbol>
+      <symbol id="sign-2" viewBox="0 0 24 24">
+        <rect x="5" y="4" width="14" height="16" rx="1" />
+      </symbol>
+      <symbol id="sign-3" viewBox="0 0 24 24">
+        <path d="M3 20h4M10 20h4M17 20h4M12 3v10M8 9l4 4 4-4" />
+      </symbol>
+      <symbol id="sign-4" viewBox="0 0 24 24">
+        <path d="M3 4h11v13H3ZM17 8h4v13H10v-1" />
+      </symbol>
+      <symbol id="sign-5" viewBox="0 0 24 24">
+        <circle cx="8" cy="12" r="5" />
+        <circle cx="16" cy="12" r="5" />
+      </symbol>
+    </svg>
+
     <div id="update" role="status" hidden>
       <span data-t="update.text"></span>
       <button type="button" id="reload" data-t="update.reload"></button>
@@ -34,19 +59,69 @@
         <p data-t="start.intro"></p>
       </div>
       <div id="choices">
+        <!-- Whoever taps the thief sees it fly away, src/magpie.ts -->
+        <button type="button" id="magpie" data-label="start.magpie">
+          <svg class="perched" viewBox="0 0 190 98" aria-hidden="true">
+            <path class="blue" d="M128 92 184 6 190 14 150 112Z" />
+            <path class="black" d="M124 92 172 12 180 10 140 110Z" />
+            <path
+              class="black"
+              d="M58 60C62 100 84 140 122 140 152 138 158 104 138 82 122 64 104 58 96 40Z"
+            />
+            <path class="white" d="M64 92C70 122 92 142 116 140 112 116 92 98 64 92Z" />
+            <path class="blue" d="M104 72C124 74 146 92 148 118 128 116 108 100 104 72Z" />
+            <path class="white" d="M103 71C114 70 128 78 133 90 119 90 107 84 103 71Z" />
+            <path
+              class="black"
+              d="M50 42C50 20 68 10 84 14 102 18 108 36 102 54 96 72 72 78 60 66 53 59 50 52 50 42Z"
+            />
+            <path class="beak" d="M54 33C40 34 26 41 15 50 30 53 46 54 55 51Z" />
+            <circle class="white" cx="70" cy="34" r="6.4" />
+            <circle class="pupil" cx="68" cy="34.6" r="3.6" />
+            <use href="#stolen" transform="translate(20 64) rotate(-13)" />
+          </svg>
+          <svg class="flying" viewBox="0 0 230 170" aria-hidden="true">
+            <path class="blue" d="M140 92 226 122 222 134 134 108Z" />
+            <path class="black" d="M138 90 228 112 227 122 132 104Z" />
+            <path
+              class="blue wing"
+              d="M112 76C104 40 122 10 168 0 160 14 164 20 156 28 160 34 150 42 152 50 146 60 140 74 134 86Z"
+            />
+            <path class="black" d="M56 74C76 60 112 66 144 92 134 112 92 116 68 102Z" />
+            <path class="white" d="M74 102C92 112 118 112 134 100 116 92 92 92 74 102Z" />
+            <g class="wing">
+              <path
+                class="black"
+                d="M98 78C70 52 66 22 84 0 88 12 96 14 98 24 108 28 106 36 114 42 122 52 126 66 126 80Z"
+              />
+              <path class="white" d="M97 74C84 58 78 38 82 20 94 34 106 54 114 76Z" />
+            </g>
+            <path
+              class="black"
+              d="M38 80C38 62 56 56 68 62 80 68 82 86 74 96 62 106 40 100 38 80Z"
+            />
+            <path class="beak" d="M41 74C28 74 16 80 6 88 20 92 34 92 42 89Z" />
+            <circle class="white" cx="55" cy="76" r="5" />
+            <circle class="pupil" cx="53.6" cy="76" r="2.8" />
+            <use href="#stolen" transform="translate(12 103) rotate(14)" />
+          </svg>
+        </button>
         <button type="button" class="go" id="play"><b></b><small></small></button>
         <button type="button" id="daily"><small></small><b></b><small></small></button>
         <button type="button" id="open-calendar" data-t="calendar.title"></button>
       </div>
       <div id="shelf">
-        <nav id="chapters" class="turn">
-          <button type="button" id="previous-chapter" data-label="start.previousChapter">‹</button>
+        <!-- src/main.ts makes a tab for each chapter -->
+        <nav id="chapters" data-label="start.files"></nav>
+        <div id="file">
           <h2 id="chapter" aria-live="polite"></h2>
-          <button type="button" id="next-chapter" data-label="start.nextChapter">›</button>
-        </nav>
-        <p id="rule"></p>
-        <p id="progress"></p>
-        <div id="sheets"></div>
+          <p id="rule"></p>
+          <div id="state">
+            <p id="progress"></p>
+            <b id="stamp" data-t="start.solved" hidden></b>
+          </div>
+          <div id="sheets"></div>
+        </div>
       </div>
       <div id="more">
         <button type="button" id="whats-new">

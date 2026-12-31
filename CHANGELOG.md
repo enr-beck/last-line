@@ -2,6 +2,18 @@
 
 What players notice in Who Took the E, newest version first. The game shows this file under “What’s new?”, and [CHANGELOG.de.md](CHANGELOG.de.md) to players who use it in German. The rules for new entries are in [CLAUDE.md](CLAUDE.md).
 
+## [0.1.16] - 2026-12-31 22:49 UTC - The theft of the E
+
+### Added
+
+- The E is gone from the title. Only its outline and a few footprints are left, and the thief is hiding on the start screen. ([#24](https://github.com/enr-beck/who-took-the-e/pull/24))
+- When a page is finished, an ink roller goes over it. ([#24](https://github.com/enr-beck/who-took-the-e/pull/24))
+
+### Changed
+
+- The chapters are now case files, each with a sign of its own, and all of them are in view at once. A chapter with all pages set gets a stamp. ([#24](https://github.com/enr-beck/who-took-the-e/pull/24))
+- Lines you set look like real print, on paper and with uneven ink. ([#24](https://github.com/enr-beck/who-took-the-e/pull/24))
+
 ## [0.1.15] - 2026-12-31 20:23 UTC - Ten pages and the ligature
 
 <!-- highlight -->

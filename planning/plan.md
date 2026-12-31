@@ -33,3 +33,4 @@ One file per phase, created with the skill `new-phase`. Small changes need none.
 | 006 | [phase-006-type-and-print.md](phase-006-type-and-print.md) | The look of a type case and of print | in progress |
 | 007 | [phase-007-chapters-given-letter-and-double.md](phase-007-chapters-given-letter-and-double.md) | Chapter 3 with a given letter, chapter 4 with a topic that comes twice | in progress |
 | 008 | [phase-008-ten-pages-and-ligature.md](phase-008-ten-pages-and-ligature.md) | Ten pages per chapter, and chapter 5 with two letters cast in one piece | in progress |
+| 009 | [phase-009-theft-of-the-e.md](phase-009-theft-of-the-e.md) | The name of the game becomes a small crime story | in progress |

@@ -17,6 +17,7 @@ import {
   today,
 } from './game.ts';
 import { chosenLanguage, fillLanguageMenu, language, texts, useLanguage } from './i18n.ts';
+import { magpieReturns, prepareMagpie } from './magpie.ts';
 import { allPages, chapters } from './pages.ts';
 import { startServiceWorker, version } from './pwa.ts';
 import { prepareSchemeMenu } from './scheme.ts';
@@ -41,7 +42,8 @@ function chapterOf(index: number) {
   return chapters(language).findIndex((pages) => index < (end += pages.length));
 }
 
-/* The title from the letters of the type case. The last piece of the last row has not found its place yet. */
+/* The title from the letters of the type case. In src/style.css, the first piece of the last row is stolen, and
+   the last one has not found its place yet. */
 function drawTitle() {
   const rows = texts.title.split(' ').map((word) => Array.from(word));
   const columns = Math.max(...rows.map((letters) => letters.length));
@@ -82,6 +84,34 @@ function fill(id: string, ...parts: string[]) {
   });
 }
 
+const chapterName = (i: number) =>
+  `${texts.start.chapter(i + 1)}: ${texts.start.chapters[i]?.name ?? ''}`;
+
+/* A case file for each chapter. The tabs stay the same, so that none of them loses the focus. */
+function drawTabs(shown: number) {
+  const all = chapters(language);
+  if ($('chapters').children.length !== all.length)
+    $('chapters').replaceChildren(
+      ...all.map((_, i) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.innerHTML = `<svg aria-hidden="true"><use href="#sign-${i + 1}" /></svg>${i + 1}`;
+        tab.onclick = () => {
+          chapter = i;
+          drawPages();
+        };
+        return tab;
+      }),
+    );
+  const solved = new Set(solvedPages());
+  [...$('chapters').children].forEach((tab, i) => {
+    const done = !!all[i]?.every(({ id }) => solved.has(id));
+    tab.classList.toggle('solved', done);
+    tab.setAttribute('aria-current', String(i === shown));
+    tab.setAttribute('aria-label', chapterName(i) + (done ? `, ${texts.start.solved}` : ''));
+  });
+}
+
 function drawPages() {
   const all = chapters(language);
   const shown = (chapter ??= chapterOf(nextIndex()));
@@ -98,10 +128,10 @@ function drawPages() {
     pages.length,
     solved.filter(isMaster).length,
   );
-  $('chapter').textContent = texts.start.chapter(shown + 1);
-  $('rule').textContent = texts.start.rules[shown] ?? '';
-  $('previous-chapter', HTMLButtonElement).disabled = !shown;
-  $('next-chapter', HTMLButtonElement).disabled = shown === all.length - 1;
+  drawTabs(shown);
+  $('chapter').textContent = chapterName(shown);
+  $('rule').textContent = texts.start.chapters[shown]?.rule ?? '';
+  $('stamp').hidden = solved.length < pages.length;
   const day = today();
   const stateOf = pageStates();
   const dayState = stateOf(day);
@@ -156,21 +186,13 @@ fillLanguageMenu($('language', HTMLSelectElement), () => {
 });
 prepareSchemeMenu($('scheme', HTMLSelectElement));
 prepareGame();
+prepareMagpie();
 /* The page played last if it is not finished, otherwise the next one */
 $('play').onclick = () => {
   const [last] = drafts();
   if (last) resumePage(last.id);
   else openPage(nextIndex());
 };
-function turn(by: number) {
-  chapter = (chapter ?? 0) + by;
-  drawPages();
-  /* A disabled button would lose the focus */
-  if ($('previous-chapter', HTMLButtonElement).disabled) $('next-chapter').focus();
-  if ($('next-chapter', HTMLButtonElement).disabled) $('previous-chapter').focus();
-}
-$('previous-chapter').onclick = () => turn(-1);
-$('next-chapter').onclick = () => turn(1);
 /* The day may have changed since the start screen was drawn. */
 $('daily').onclick = () => openDay(today());
 document.addEventListener('visibilitychange', () => {
@@ -181,6 +203,7 @@ $('home').onclick = () => {
   const index = openIndex();
   if (index >= 0) chapter = chapterOf(index);
   drawStart();
+  magpieReturns();
   show('start');
   $('play').focus({ preventScroll: true });
 };
