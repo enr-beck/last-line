@@ -6,7 +6,7 @@ A word game in a printing workshop. Find a word for every topic, but all lines a
 
 **[Play it in your browser](https://who-took-the-e.softcapgames.com/)**
 
-There are chapters of fixed pages that get harder step by step, from the second chapter on with a rule of their own, and a new page for everyone every day. After that, the game shuffles as many more as you like.
+There are five chapters of ten fixed pages each that get harder step by step, from the second chapter on with a rule of their own, and a new page for everyone every day. After that, the game shuffles as many more as you like.
 
 It is available in English and German, each with its own words and pages, and starts in the preferred language of your browser. It can be installed as an app and then also runs without a network.
 
@@ -28,7 +28,7 @@ npm run dev
 | `npm run test:browser` | Builds the game and plays it in a browser, on desktop and phone size (once before: `npx playwright install chromium`) |
 | `npm run test:deploy` | Checks publishing on the server, also with Caddy if `CADDY` is the path to it. Needs Linux |
 | `npm run icons` | Draws the app icons again from `scripts/icon.svg` |
-| `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language, `npm run pages en 9` for one page, counted through all chapters |
+| `npm run pages` | Looks for new fixed pages, see below. `npm run pages en` does so for one language, `npm run pages en 9` for one page, counted through all chapters. Can take several minutes for each page |
 | `npm run daily` | Makes the daily pages for a year again. Replaces all of them, also the one of today, so only do it if words were removed |
 | `npm run website` | Puts texts and pictures for softcapgames.com into `dist`, after `npm run build` |
 | `npm run format` | Formats the code |

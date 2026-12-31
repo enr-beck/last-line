@@ -5,7 +5,8 @@ import type { Topic, Words } from './words/index.ts';
 /* The blank: a letter without a picture that stands for any other one. In a stock, it counts like a letter. */
 export const BLANK = '*';
 
-/* How often each letter is there */
+/* How often each letter is there. Two letters together are a ligature: one piece that only fits where a word has
+   both of them side by side. A page has at most one. */
 export type Stock = Readonly<Record<string, number>>;
 /* A letter that the word in one line must have at one place, both counted from 0 */
 export interface Given {
@@ -50,25 +51,45 @@ export function count(texts: readonly string[]): Stock {
   return stock;
 }
 
-/* Blanks stand in for letters that are missing. */
-export function fits(word: string, stock: Stock) {
+/* The ligature of a page, also if it is already used */
+export const ligatureOf = (stock: Stock) => Object.keys(stock).find((piece) => piece.length > 1);
+
+/* How many letters there are, a ligature counts as two */
+export const size = (stock: Stock) =>
+  Object.entries(stock).reduce((sum, [piece, n]) => sum + piece.length * n, 0);
+
+/* Blanks stand in for letters that are missing. A ligature is always taken if the word has room for it, because
+   its letters are of no other use. */
+export function fits(word: string, stock: Stock, ligature = ligatureOf(stock)) {
   let blanks = stock[BLANK] ?? 0;
-  return letters(word).every(([letter, n]) => {
+  const single = ligature && stock[ligature] ? word.replace(ligature, '') : word;
+  return letters(single).every(([letter, n]) => {
     const missing = n - (stock[letter] ?? 0);
     if (missing > 0) blanks -= missing;
     return blanks >= 0;
   });
 }
 
-function without(stock: Stock, text: string): Stock {
+/* The texts are apart, because a ligature cannot reach from one line into the next. */
+function without(stock: Stock, texts: readonly string[], ligature = ligatureOf(stock)): Stock {
   const rest = { ...stock };
-  for (const letter of text) {
-    /* A blank is only taken if there is no other way, and is free again as soon as it is not needed. */
-    const from = rest[letter] ? letter : BLANK;
-    rest[from] = (rest[from] ?? 0) - 1;
+  for (const text of texts) {
+    let single = text;
+    if (ligature && rest[ligature] && text.includes(ligature)) {
+      rest[ligature]--;
+      single = text.replace(ligature, '');
+    }
+    for (const letter of single) {
+      /* A blank is only taken if there is no other way, and is free again as soon as it is not needed. */
+      const from = rest[letter] ? letter : BLANK;
+      rest[from] = (rest[from] ?? 0) - 1;
+    }
   }
   return rest;
 }
+
+const isEnough = (stock: Stock, texts: readonly string[]) =>
+  Object.values(without(stock, texts)).every((n) => n >= 0);
 
 /* ---------- Solver ---------- */
 
@@ -97,6 +118,7 @@ function complete(
   limit: number,
 ): Solution[] {
   const found: Solution[] = [];
+  const ligature = ligatureOf(page.stock);
   const search = (open: readonly OpenLine[], left: Stock, done: Solution) => {
     if (!open.length) {
       found.push(done);
@@ -106,7 +128,7 @@ function complete(
     let next: OpenLine | null = null;
     const narrowed: OpenLine[] = [];
     for (const { line, topic, fitting: before } of open) {
-      const fitting = before.filter((word) => fits(word, left));
+      const fitting = before.filter((word) => fits(word, left, ligature));
       if (!fitting.length) return;
       const now = { line, topic, fitting };
       narrowed.push(now);
@@ -127,7 +149,7 @@ function complete(
               }
             : other,
         ),
-        without(left, word),
+        without(left, [word], ligature),
         done.with(line, word),
       );
     }
@@ -144,7 +166,7 @@ function complete(
         },
   );
   const done = chosen.map((word) => word ?? '');
-  search(open, without(page.stock, done.join('')), done);
+  search(open, without(page.stock, done), done);
   return found;
 }
 
@@ -193,11 +215,12 @@ function pick<T>(list: readonly T[], random: () => number): T {
   return item;
 }
 
-/* What makes the pages of a chapter special: a blank, a letter that is given, or a topic that is there twice */
-export type Rule = 'blank' | 'given' | 'twice';
+/* What makes the pages of a chapter special: a blank, a letter that is given, a topic that is there twice,
+   or two letters in one piece */
+export type Rule = 'blank' | 'given' | 'twice' | 'ligature';
 
 /* The letters of a hidden solution plus a few spare ones, so there is always a solution, and one with
-   common words. On a page with a blank, it takes the place of one of these letters. */
+   common words. On a page with a blank, it takes the place of one of these letters, and a ligature that of two. */
 export function makePage(
   words: Words,
   lines: number,
@@ -213,6 +236,8 @@ export function makePage(
     const line = Math.floor(random() * topics.length);
     topics.splice(line, 0, ...topics.slice(line, line + 1));
   }
+  const usable = words.ligatures.split(' ');
+  const ligature = rule === 'ligature' ? pick(usable, random) : '';
   const isRare = (word: string) => Array.from(word).some((letter) => words.rare.includes(letter));
   const hidden: string[] = [];
   for (const [line, topic] of topics.entries())
@@ -228,6 +253,13 @@ export function makePage(
       ),
     );
   const extra = Array.from({ length: spare }, () => pick(Array.from(words.spare), random));
+  if (ligature) {
+    const line = hidden.findIndex((word) => word.includes(ligature));
+    /* None of the words has it: another try */
+    if (line < 0) return makePage(words, lines, spare, random, rule);
+    const single = hidden.with(line, hidden[line]?.replace(ligature, '') ?? '');
+    return { topics, stock: { ...count([...single, ...extra]), [ligature]: 1 } };
+  }
   const text = hidden.join('');
   const gone = rule === 'blank' ? Math.floor(random() * text.length) : -1;
   const letters = rule === 'blank' ? text.slice(0, gone) + BLANK + text.slice(gone + 1) : text;
@@ -262,7 +294,10 @@ const activeLine = ({ lines, active }: Round) => lines[active];
 
 /* What is left in the type case */
 export const left = ({ page, lines }: Round): Stock =>
-  without(page.stock, lines.map((line) => line.text).join(''));
+  without(
+    page.stock,
+    lines.map((line) => line.text),
+  );
 
 const change = (round: Round, line: Partial<Line>): Round => ({
   ...round,
@@ -272,17 +307,41 @@ const change = (round: Round, line: Partial<Line>): Round => ({
 export const select = (round: Round, active: number): Round =>
   isSolved(round) || !round.lines[active] ? round : { ...round, active };
 
-/* Why a letter cannot be added: the line is set, another letter is given here, all of this letter are used,
-   or the page has none */
-export function refusal(round: Round, letter: string): 'set' | 'given' | 'used' | 'missing' | null {
+/* The ligature as long as it is free */
+export function freeLigature(round: Round) {
+  const ligature = ligatureOf(round.page.stock);
+  return ligature && left(round)[ligature] ? ligature : null;
+}
+
+/* What gets into the active line for a letter: usually just this letter. If only the ligature still has it, all of
+   the ligature. Null if there is nothing left for it. */
+export function pieceFor(round: Round, letter: string): string | null {
+  const { page, lines, active } = round;
+  const enough = (piece: string) =>
+    isEnough(
+      page.stock,
+      lines.map(({ text }, i) => (i === active ? text + piece : text)),
+    );
+  if (enough(letter)) return letter;
+  const ligature = freeLigature(round);
+  return ligature?.startsWith(letter) ? ligature : null;
+}
+
+/* Why a letter or the ligature cannot be added: the line is set, another letter is given here, all of this letter
+   are used, only the ligature still has it, or the page has none */
+export function refusal(
+  round: Round,
+  letter: string,
+): 'set' | 'given' | 'used' | 'joined' | 'missing' | null {
   const line = activeLine(round);
   if (line?.set) return 'set';
   const { given } = round.page;
   if (given?.line === round.active && line?.text.length === given.at && letter !== given.letter)
     return 'given';
-  const free = left(round);
-  if (free[letter] || free[BLANK]) return null;
-  return round.page.stock[letter] ? 'used' : 'missing';
+  if (pieceFor(round, letter)) return null;
+  if (freeLigature(round)?.includes(letter)) return 'joined';
+  const { stock } = round.page;
+  return stock[letter] || ligatureOf(stock)?.includes(letter) ? 'used' : 'missing';
 }
 
 export interface Place {
@@ -305,16 +364,30 @@ export function blanks(round: Round): Place[] {
   return found;
 }
 
+/* Where the ligature is at the moment: in the first line that has room for it */
+export function ligaturePlace({ page, lines }: Round): Place | null {
+  const letter = ligatureOf(page.stock);
+  if (!letter) return null;
+  const line = lines.findIndex(({ text }) => text.includes(letter));
+  return line < 0 ? null : { line, at: lines[line]?.text.indexOf(letter) ?? 0, letter };
+}
+
 export const add = (round: Round, letter: string): Round =>
   refusal(round, letter)
     ? round
-    : change(round, { text: (activeLine(round)?.text ?? '') + letter });
+    : change(round, { text: (activeLine(round)?.text ?? '') + (pieceFor(round, letter) ?? '') });
 
-/* Also opens a line that is set */
-export const takeBack = (round: Round): Round =>
-  isSolved(round)
-    ? round
-    : change(round, { text: activeLine(round)?.text.slice(0, -1) ?? '', set: false });
+/* Takes back the last piece, which may be the whole ligature. Also opens a line that is set */
+export function takeBack(round: Round): Round {
+  if (isSolved(round)) return round;
+  const text = activeLine(round)?.text ?? '';
+  const place = ligaturePlace(round);
+  const joined =
+    place?.line === round.active && place.at + place.letter.length === text.length
+      ? place.letter.length
+      : 1;
+  return change(round, { text: text.slice(0, -joined), set: false });
+}
 
 export const clearLine = (round: Round): Round =>
   isSolved(round) ? round : change(round, { text: '', set: false });
@@ -341,10 +414,10 @@ export function setLine(words: Words, round: Round): Round | null {
 /* ---------- Masterpiece ---------- */
 
 /* How many letters are left over */
-export const leftover = (round: Round) => Object.values(left(round)).reduce((sum, n) => sum + n, 0);
+export const leftover = (round: Round) => size(left(round));
 
 const fewestLeft = (found: readonly Solution[], stock: Stock) => {
-  const all = Object.values(stock).reduce((sum, n) => sum + n, 0);
+  const all = size(stock);
   return Math.min(...found.map((solution) => all - solution.join('').length));
 };
 /* Enough for all fixed and shuffled pages */
@@ -439,7 +512,8 @@ export function resume(words: Words, page: Page, saved: unknown): Round | null {
     chosen.push(set ? text : '');
     lines.push({ topic, text, set });
   }
-  if (!fits(lines.map((line) => line.text).join(''), page.stock)) return null;
+  const texts = lines.map((line) => line.text);
+  if (!isEnough(page.stock, texts)) return null;
   const round = select({ page, lines, active: 0 }, Number(saved.active));
   return isSolved(round) ? null : round;
 }

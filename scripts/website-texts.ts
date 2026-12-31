@@ -27,7 +27,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'Von leicht bis knifflig',
-        text: `${pages} feste Seiten werden in jedem Kapitel Schritt für Schritt schwerer. Ab dem zweiten bringt jedes Kapitel eine eigene Regel mit, zum Beispiel ein Blindstück, das für jeden Buchstaben steht. Wer kaum Lettern übrig lässt, schafft ein Meisterstück. Danach gibt es jeden Tag eine neue Seite für alle, und das Spiel mischt dir beliebig viele weitere.`,
+        text: `${pages} feste Seiten werden in jedem Kapitel Schritt für Schritt schwerer. Ab dem zweiten bringt jedes Kapitel eine eigene Regel mit, zum Beispiel ein Blindstück, das für jeden Buchstaben steht, oder zwei Buchstaben, die in einem Stück gegossen sind. Wer kaum Lettern übrig lässt, schafft ein Meisterstück. Danach gibt es jeden Tag eine neue Seite für alle, und das Spiel mischt dir beliebig viele weitere.`,
       },
       {
         title: 'Geht das noch auf?',
@@ -63,7 +63,7 @@ export const texts: Record<LanguageId, WebsiteTexts> = {
       },
       {
         title: 'From easy to tricky',
-        text: `${pages} fixed pages get harder step by step in each chapter. From the second one on, each chapter brings a rule of its own, for example a blank that stands for any letter. Leave hardly any letters over and it is a masterpiece. After that, there is a new page for everyone every day, and the game shuffles as many more as you like.`,
+        text: `${pages} fixed pages get harder step by step in each chapter. From the second one on, each chapter brings a rule of its own, for example a blank that stands for any letter, or two letters that are cast in one piece. Leave hardly any letters over and it is a masterpiece. After that, there is a new page for everyone every day, and the game shuffles as many more as you like.`,
       },
       {
         title: 'Can this still work out?',

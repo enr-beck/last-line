@@ -263,7 +263,7 @@ body:has(#game:not([hidden], .solved)) #update {
 }
 #sheets {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px 10px;
 }
 #sheets > :not(.sheet) {
@@ -489,19 +489,22 @@ body:has(#game:not([hidden], .solved)) #update {
     Georgia,
     serif;
 }
-/* The letter that the blank stands for */
+/* The letter that the blank stands for, and a ligature */
 #lines .set > span > u {
   text-decoration: underline 3px;
   text-underline-offset: 3px;
 }
 #lines button:not(.set) > span > u,
-#case #blank:not(.empty) {
+#case :is(#blank, #ligature):not(.empty) {
   background: linear-gradient(135deg, var(--brass), var(--brass-dark));
   box-shadow: inset -3px -4px 0 var(--brass-shadow);
 }
 #lines button:not(.set) > span > u {
   text-decoration: underline 2px;
   text-underline-offset: 2px;
+}
+#lines button:not(.set) > span > .ligature {
+  width: calc(2 * min(36px, calc(98cqw / var(--length) - 2px)) + 2px);
 }
 #lines [aria-current='true'] {
   background: var(--active);
@@ -639,6 +642,14 @@ body:has(#game:not([hidden], .solved)) #update {
     Georgia,
     serif;
 }
+/* Wider than all others, below them in the middle */
+#case #ligature {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 104px;
+  height: 44px;
+  letter-spacing: 1px;
+}
 #controls {
   grid-area: controls;
   display: grid;
@@ -726,6 +737,9 @@ body:has(#game:not([hidden], .solved)) #update {
     height: 31px;
     box-shadow: inset -2px -3px 0 var(--metal-shadow);
     font-size: min(18px, calc(70cqw / var(--length)));
+  }
+  #lines button:not(.set) > span > .ligature {
+    width: calc(2 * min(25px, calc(98cqw / var(--length) - 2px)) + 2px);
   }
   #lines button:not(.set) > span > u {
     box-shadow: inset -2px -3px 0 var(--brass-shadow);

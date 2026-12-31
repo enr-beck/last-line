@@ -12,13 +12,17 @@ import {
   clearLine,
   draftPage,
   easiest,
+  freeLigature,
   type Given,
   goal,
   isSolved,
   left,
   leftover,
+  ligatureOf,
+  ligaturePlace,
   masterpieceLeft,
   type Page,
+  pieceFor,
   readBest,
   refusal,
   rejection,
@@ -47,6 +51,9 @@ let target: number | null = null;
 
 /* The report for the word that was just refused, until anything changes */
 let report = '';
+
+/* The second letter of a ligature that came with the first one. Whoever types both does not get it twice. */
+let expected = '';
 
 const words = () => WORDS[language];
 /* Pages are counted through all chapters. */
@@ -176,24 +183,40 @@ function build() {
     };
     $('case').append(button);
   }
+  const ligature = ligatureOf(round.page.stock);
+  if (ligature) {
+    const button = makeButton();
+    button.id = 'ligature';
+    button.append(ligature, document.createElement('i'));
+    button.onclick = () => {
+      if (freeLigature(round)) type(ligature);
+      else say(texts.game.ligatureUsed(ligature));
+    };
+    $('case').append(button);
+  }
 }
 
 /* One element for each letter: type until the line is set, print after that. Every letter that a blank stands
-   for gets a mark. Until a letter that is given has been typed, it and the places before it are empty frames. */
+   for gets a mark. A ligature stays in one piece, from the letter at `joined`. Until a letter that is given has
+   been typed, it and the places before it are empty frames. */
 function drawWord(
   element: HTMLElement,
   text: string,
   marked: ReadonlySet<number>,
   given: Given | null,
+  joined: { at: number; letter: string } | null,
 ) {
   const letters = Array.from(text);
   const length = Math.max(letters.length, given ? given.at + 1 : 0);
   element.style.setProperty('--length', String(length));
   element.replaceChildren(
-    ...letters.map((letter, at) => {
-      const type = document.createElement(marked.has(at) ? 'u' : 'i');
-      type.textContent = letter;
-      return type;
+    ...letters.flatMap((letter, at) => {
+      if (joined && at > joined.at && at < joined.at + joined.letter.length) return [];
+      const whole = joined?.at === at;
+      const type = document.createElement(whole || marked.has(at) ? 'u' : 'i');
+      type.textContent = whole ? joined.letter : letter;
+      type.classList.toggle('ligature', whole);
+      return [type];
     }),
     ...Array.from({ length: length - letters.length }, (_, i) => {
       const place = document.createElement('span');
@@ -210,8 +233,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function fly(letter: string) {
   const type = [...(lineButton(round.active)?.querySelectorAll('i, u') ?? [])].at(-1);
   if (calm.matches || !type) return;
-  const blank = type.localName === 'u';
-  const from = $('case').querySelector(blank ? '#blank' : `[data-letter="${letter}"]`);
+  const special = type.classList.contains('ligature') ? '#ligature' : '#blank';
+  const from = $('case').querySelector(
+    type.localName === 'u' ? special : `[data-letter="${letter}"]`,
+  );
   if (!from) return;
   const a = from.getBoundingClientRect();
   const b = type.getBoundingClientRect();
@@ -235,9 +260,11 @@ const isMasterpiece = () => isSolved(round) && target !== null && leftover(round
 
 function draw() {
   report = '';
+  expected = '';
   $('report').hidden = true;
   const solved = isSolved(round);
   const places = blanks(round);
+  const joined = ligaturePlace(round);
   round.lines.forEach(({ topic, text, set }, i) => {
     const button = lineButton(i);
     const [name, word] = button?.children ?? [];
@@ -252,20 +279,21 @@ function draw() {
     /* Otherwise, some screen readers spell the word. */
     button.setAttribute('aria-label', `${label.filter(Boolean).join(', ')} ${text}`.trim());
     const marked = new Set(places.filter(({ line }) => line === i).map(({ at }) => at));
-    drawWord(word, text, marked, here);
+    drawWord(word, text, marked, here, joined?.line === i ? joined : null);
   });
   const stock = left(round);
   const free = stock[BLANK] ?? 0;
+  const ligature = freeLigature(round);
   $('case').classList.toggle('blank-free', !!free);
   for (const button of $('case').querySelectorAll<HTMLElement>('[data-letter]')) {
     const letter = button.dataset.letter ?? '';
     const n = stock[letter] ?? 0;
-    button.setAttribute(
-      'aria-label',
-      n || !free ? texts.game.letter(letter, n) : texts.game.letterAsBlank(letter),
-    );
+    let label = texts.game.letter(letter, n);
+    if (!n && free) label = texts.game.letterAsBlank(letter);
+    else if (!n && ligature?.includes(letter)) label = texts.game.letterJoined(letter, ligature);
+    button.setAttribute('aria-label', label);
     /* Not really disabled: tapping it says why it does not work. */
-    button.setAttribute('aria-disabled', String(!n && !free));
+    button.setAttribute('aria-disabled', String(!n && !pieceFor(round, letter)));
     button.classList.toggle('empty', !n);
     const number = button.querySelector('i');
     if (number) number.textContent = String(n);
@@ -274,6 +302,14 @@ function draw() {
     const [place] = places;
     $('blank').textContent = place ? texts.game.blankAs(place.letter) : texts.game.blank;
     $('blank').classList.toggle('empty', !free);
+  }
+  const cast = ligatureOf(round.page.stock);
+  if (cast) {
+    const button = $('ligature');
+    button.setAttribute('aria-label', texts.game.ligature(cast, ligature ? 1 : 0));
+    button.classList.toggle('empty', !ligature);
+    const number = button.querySelector('i');
+    if (number) number.textContent = ligature ? '1' : '0';
   }
   /* src/style.css shows the notice about a new version again once the page is solved */
   $('game').classList.toggle('solved', solved);
@@ -302,6 +338,8 @@ function hasNext() {
 function introduction({ topics, stock, given }: Page) {
   if (stock[BLANK]) return texts.game.blankFree;
   if (given) return texts.game.givenRule;
+  const ligature = ligatureOf(stock);
+  if (ligature) return texts.game.ligatureRule(ligature);
   if (new Set(topics).size < topics.length) return texts.game.twiceRule;
   return texts.game.lines(topics.length);
 }
@@ -374,15 +412,23 @@ function sayGiven() {
 
 function type(letter: string) {
   if (isSolved(round)) return;
+  const second = expected;
+  expected = '';
+  if (letter === second) return;
   const reason = refusal(round, letter);
   if (reason === 'set') say(texts.game.lineIsSet);
   else if (reason === 'given') sayGiven();
+  else if (reason === 'joined') say(texts.game.joined(letter, ligatureOf(round.page.stock) ?? ''));
   else if (reason) say(texts.game[reason](letter));
   else {
     const before = blanks(round).length;
+    const ligature = freeLigature(round);
+    const piece = pieceFor(round, letter) ?? letter;
     round = add(round, letter);
     if (blanks(round).length > before) say(texts.game.blankUsed(letter));
+    if (ligature && !freeLigature(round)) say(texts.game.ligatureUsed(ligature));
     changed();
+    expected = piece.slice(letter.length);
     fly(letter);
   }
 }

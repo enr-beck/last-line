@@ -2,6 +2,16 @@
 
 Was sich für Spieler in „Wer hat das E?“ ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
 
+## [0.1.15] - 2026-12-31 20:23 UTC - Zehn Seiten und die Ligatur
+
+### Neu
+
+- Kapitel 5, die Ligatur: Zwei Buchstaben wie CH sind in einem Stück gegossen und gehen nur als Paar in ein Wort.
+
+### Geändert
+
+- Jedes Kapitel hat jetzt zehn Seiten statt sechs und wird dadurch sanfter schwerer. Alle Seiten sind neu, und du fängst in den Kapiteln von vorn an. Die Seiten des Tages und ihre Ergebnisse bleiben.
+
 ## [0.1.14] - 2026-12-31 01:04 UTC - Eine neue Adresse
 
 ### Geändert

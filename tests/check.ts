@@ -65,11 +65,11 @@ for (const [topic, ...spellings] of [
     chapters(k).map((pages, chapter) => ({ k, pages, chapter: chapter + 1 })),
   );
   for (const { k, pages, chapter } of all) {
-    assert.equal(pages.length, 6);
+    assert.equal(pages.length, 10);
     let before = 0;
     let fewer = { all: 100, easy: 100 };
     for (const fixed of pages) {
-      const { id, topics, given } = fixed;
+      const { id, topics, given, ligature } = fixed;
       const page = toPage(fixed);
       const different = topics.length - (chapter === 4 ? 1 : 0);
       assert.equal(new Set(topics).size, different, `${id}: how many different topics`);
@@ -98,6 +98,18 @@ for (const [topic, ...spellings] of [
         const { topics, stock } = page;
         const free = rules.solve(WORDS[k], { topics, stock }, 100).length;
         assert.ok(free > all, `${id}: the letter that is given makes no difference`);
+      }
+      assert.equal(!!ligature, chapter === 5, id);
+      if (ligature) {
+        assert.ok(WORDS[k].ligatures.split(' ').includes(ligature), `${id}: ${ligature}`);
+        const without = { ...page.stock, [ligature]: 0 };
+        assert.ok(
+          !rules.solve(WORDS[k], { topics, stock: without }, 1).length,
+          `${id} works out without the ligature`,
+        );
+        const stock = rules.count([fixed.letters, ligature]);
+        const free = rules.solve(WORDS[k], { topics, stock }, 101).length;
+        assert.ok(free > all, `${id}: two single letters would be of no more use`);
       }
       if (chapter === 2) {
         const without = { ...page.stock, [rules.BLANK]: 0 };
@@ -320,10 +332,53 @@ for (const words of Object.values(WORDS))
   );
 }
 
+/* ---------- Ligature ---------- */
+{
+  const words = WORDS.de;
+  const type = (round: rules.Round, text: string) => Array.from(text).reduce(rules.add, round);
+  const stock = (ch: number, ...texts: string[]) => ({ ...rules.count(texts), CH: ch });
+  assert.ok(rules.fits('ELCH', stock(1, 'EL')));
+  assert.ok(!rules.fits('ELCH', stock(0, 'EL')));
+  assert.ok(!rules.fits('HECHT', stock(1, 'ET')), 'the ligature is no single H');
+  assert.ok(!rules.fits('COHN', stock(1, 'ON')), 'only side by side');
+  assert.equal(rules.size(stock(1, 'EL')), 4);
+
+  const topics: Topic[] = ['mammal', 'number'];
+  const page = { topics, stock: stock(1, 'EL', 'ELF', 'A') };
+  assert.deepEqual(rules.solve(words, page, 99), [['ELCH', 'ELF']]);
+  const start = rules.begin(page);
+  assert.equal(rules.refusal(start, 'H'), 'joined', 'the second letter does not go alone');
+  let round = type(start, 'ELC');
+  assert.equal(round.lines[0]!.text, 'ELCH', 'the first letter brings the second one');
+  assert.deepEqual(rules.ligaturePlace(round), { line: 0, at: 2, letter: 'CH' });
+  assert.equal(rules.freeLigature(round), null);
+  for (const letter of ['C', 'H']) assert.equal(rules.refusal(round, letter), 'used');
+  assert.equal(rules.takeBack(round).lines[0]!.text, 'EL', 'both go back together');
+  assert.deepEqual(rules.add(type(start, 'EL'), 'CH'), round, 'the whole piece at once');
+  round = rules.setLine(words, round)!;
+  assert.deepEqual(rules.resume(words, page, rules.toDraft('x', round)), round);
+  round = rules.setLine(words, type(round, 'ELF'))!;
+  assert.ok(rules.isSolved(round));
+  assert.equal(rules.leftover(round), 1);
+
+  /* With single letters, too: the ligature steps in as soon as both are side by side, and they get free. */
+  round = type(rules.begin({ topics, stock: stock(1, 'EL', 'C', 'H') }), 'ELC');
+  assert.equal(round.lines[0]!.text, 'ELC');
+  assert.equal(rules.freeLigature(round), 'CH');
+  round = rules.add(round, 'H');
+  assert.equal(rules.freeLigature(round), null);
+  assert.deepEqual([rules.left(round).C, rules.left(round).H], [1, 1]);
+  /* Never from one line into the next */
+  round = rules.begin({ topics, stock: stock(1, 'C', 'H') });
+  round = type(rules.select(type(round, 'C'), 1), 'H');
+  assert.equal(rules.freeLigature(round), 'CH');
+  assert.deepEqual([rules.left(round).C, rules.left(round).H], [0, 0]);
+}
+
 /* ---------- Generator of the chapters ---------- */
 for (const words of Object.values(WORDS))
   for (let i = 0; i < 50; i++)
-    for (const rule of ['blank', 'given', 'twice'] as const) {
+    for (const rule of ['blank', 'given', 'twice', 'ligature'] as const) {
       const page = rules.makePage(words, 4, 2, Math.random, rule);
       assert.equal(page.topics.length, 4);
       assert.ok(rules.solve(words.common, page, 1).length, rule);
@@ -345,10 +400,10 @@ for (const words of Object.values(WORDS))
   const words = WORDS.de;
   for (const k of Object.keys(LANGUAGES) as LanguageId[])
     for (const fixed of allPages(k)) {
-      const { id, letters } = fixed;
+      const { id } = fixed;
       const page = toPage(fixed);
       const all = rules.solve(WORDS[k].common, page, 100);
-      const left = all.map((found) => letters.length - found.join('').length);
+      const left = all.map((found) => rules.size(page.stock) - found.join('').length);
       assert.equal(rules.goal(WORDS[k], page), Math.min(...left), id);
       assert.ok(Math.max(...left) > Math.min(...left), `${id}: every solution is a masterpiece`);
       assert.ok(rules.masterpieceLeft(WORDS[k], rules.begin(page)), id);

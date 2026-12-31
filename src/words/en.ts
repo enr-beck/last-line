@@ -6,6 +6,8 @@ const en: WordFile = {
   letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   spare: 'EEETTAAOINNSRHLDU',
   rare: 'JQXZ',
+  /* Pairs that can be cast in one piece */
+  ligatures: 'CH TH ST SH CK NG',
   topics: {
     colour: `
       RED BLUE GREEN YELLOW WHITE BLACK GREY GRAY BROWN PINK PURPLE ORANGE VIOLET TURQUOISE BEIGE

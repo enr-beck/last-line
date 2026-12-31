@@ -8,7 +8,17 @@ import { WORDS } from '../../src/words/index.ts';
 export const compartment = (page: Page, letter: string) =>
   page.locator(`#case [data-letter="${letter}"]`);
 
+/* A ligature is tapped as one piece. */
 export async function tap(page: Page, text: string) {
+  const free = page.locator('#ligature:not(.empty)');
+  const ligature = (await free.count()) ? (await free.textContent())!.replace(/\d/, '') : '';
+  const at = ligature ? text.indexOf(ligature) : -1;
+  if (at >= 0) {
+    await tap(page, text.slice(0, at));
+    await free.click();
+    await tap(page, text.slice(at + ligature.length));
+    return;
+  }
   for (const letter of text) await compartment(page, letter).click();
 }
 

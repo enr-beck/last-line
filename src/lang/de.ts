@@ -29,6 +29,7 @@ const de = {
       'Das Blindstück: Eine leere Letter steht für jeden Buchstaben.',
       'Die Vorgabe: In einer Zeile ist ein Buchstabe vorgegeben.',
       'Der Doppelsatz: Ein Thema kommt zweimal vor und braucht zwei verschiedene Wörter.',
+      'Die Ligatur: Zwei Buchstaben sind zusammengegossen und gehen nur als Paar in ein Wort.',
     ],
     previousChapter: 'Voriges Kapitel',
     nextChapter: 'Nächstes Kapitel',
@@ -61,6 +62,15 @@ const de = {
     place: (letter: string, n: number) => `${n}. Buchstabe ${letter}`,
     twiceRule: 'Ein Thema kommt zweimal vor. Finde dafür zwei verschiedene Wörter.',
     twice: (word: string) => `${word} steht schon in der anderen Zeile. Finde ein zweites Wort.`,
+    ligatureRule: (pair: string) =>
+      `${pair} ist in einem Stück gegossen. Es passt nur in ein Wort, in dem beide nebeneinander stehen.`,
+    ligature: (pair: string, n: number) => `${pair} in einem Stück, noch ${n}`,
+    ligatureUsed: (pair: string) =>
+      `${pair} liegt jetzt in einem Stück in der Zeile. „Löschen“ nimmt beide zusammen heraus.`,
+    letterJoined: (letter: string, pair: string) =>
+      `${letter}, einzeln keins mehr, nur in einem Stück als ${pair}`,
+    joined: (letter: string, pair: string) =>
+      `Ein einzelnes ${letter} gibt es nicht mehr, nur ${pair} in einem Stück.`,
     isSet: 'gesetzt',
     set: 'Zeile setzen',
     delete: 'Löschen',
@@ -113,6 +123,8 @@ const de = {
       'In Kapitel 3 ist in einer Zeile ein Buchstabe vorgegeben. Du tippst ihn mit, er kommt wie alle anderen aus dem Kasten.',
     twice:
       'In Kapitel 4 kommt ein Thema zweimal vor. Beide Zeilen brauchen verschiedene Wörter, welches wo steht, ist egal.',
+    ligature:
+      'In Kapitel 5 sind zwei Buchstaben in einem Stück gegossen. Tippe das Stück an oder schreib die Buchstaben nacheinander, dann springt es von selbst ein.',
     masterpiece:
       'Ein Meisterstück lässt möglichst wenige Lettern übrig. Wie viele es höchstens sein dürfen, steht oben auf der Seite. Es geht immer mit geläufigen Wörtern.',
   },
