@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Publishes a build of the game. Runs on the server as the deploy user, called by .github/workflows/ci.yml:
 #
-#   ssh deploy-last-line@host bash -s -- <version> <archive> < deploy/deploy.sh
+#   ssh deploy-who-took-the-e@host bash -s -- <version> <archive> < deploy/deploy.sh
 #
 # The link to the current version switches at once, so nobody sees half a release. The three newest stay. To go back:
-#   ln -sfn <folder in /var/www/last-line/releases> /var/www/last-line/current
+#   ln -sfn <folder in /var/www/who-took-the-e/releases> /var/www/who-took-the-e/current
 set -euo pipefail
 
 VERSION=${1:?usage: deploy.sh <version> <archive>}
 ARCHIVE=${2:?missing archive}
-WEB_DIR=${TEST_WEB_DIR:-/var/www/last-line} # TEST_WEB_DIR: only for tests/deploy.ts
+WEB_DIR=${TEST_WEB_DIR:-/var/www/who-took-the-e} # TEST_WEB_DIR: only for tests/deploy.ts
 CURRENT=$WEB_DIR/current
 KEEP=3
 

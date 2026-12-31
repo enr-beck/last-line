@@ -26,7 +26,7 @@ const licenses: Plugin = {
     const own = existsSync(path.join(import.meta.dirname, 'LICENSE'))
       ? `\n\n${read('LICENSE')}`
       : '';
-    const source = [`Last Line${own}`, ...parts].join(line) + '\n';
+    const source = [`Who Took the E?${own}`, ...parts].join(line) + '\n';
     this.emitFile({ type: 'asset', fileName: 'licenses.txt', source });
   },
 };
@@ -65,7 +65,7 @@ export default defineConfig({
   root: 'src',
   publicDir: '../public',
   build: { outDir: '../dist', emptyOutDir: true },
-  /* Relative paths, so that the build also runs in a subfolder (GitHub Pages: /last-line/). */
+  /* Relative paths, so that the build also runs in a subfolder (GitHub Pages: /who-took-the-e/). */
   base: './',
   plugins: [licenses, serviceWorker],
 });

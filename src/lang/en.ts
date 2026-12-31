@@ -4,7 +4,7 @@ import type { Texts } from './de.ts';
 const en: Texts = {
   locale: 'en-GB',
   name: 'English',
-  title: 'Last Line',
+  title: 'Who Took the E?',
   start: {
     intro:
       'Find a word for every topic. The type case has to last for all lines, so go easy on the letters.',
@@ -75,11 +75,12 @@ const en: Texts = {
       `A masterpiece! ${left ? `Only ${left} ${left === 1 ? 'letter' : 'letters'}` : 'No letters'} left.`,
     share: 'Share result',
     shareText: (day, left, master, goal) =>
-      `Last Line, ${day}: ${left} ${left === 1 ? 'letter' : 'letters'} left` +
+      `Who Took the E? ${day}: ${left} ${left === 1 ? 'letter' : 'letters'} left` +
       (master ? ', a masterpiece ★' : goal === null ? '' : ` (masterpiece: at most ${goal})`),
     shareCopied: 'Your result is copied. Paste it wherever you want to share it.',
     report: 'Report word',
-    reportText: (word, topic) => `Missing word in “Last Line” (English): ${word}, topic “${topic}”`,
+    reportText: (word, topic) =>
+      `Missing word in “Who Took the E?” (English): ${word}, topic “${topic}”`,
     reportCopied: 'The report is copied. Send it to the person who gave you the game.',
     restarted: 'All letters are back in the type case.',
     works: (n, limit, masterpiece) =>

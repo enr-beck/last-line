@@ -598,6 +598,15 @@ for (const way of ['share', 'copy'] as const)
     await expect(report).toBeHidden();
   });
 
+test('keeps what was saved under the old name of the game', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => localStorage.setItem('last-line.language', '"en"'));
+  await page.reload();
+  await expect(page).toHaveTitle(en.title);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY + 'language')).toBe('"en"');
+  expect(await page.evaluate(() => localStorage.getItem('last-line.language'))).toBeNull();
+});
+
 test('starts in the language of the browser and remembers another one', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('h1')).toHaveText(de.title);
@@ -634,7 +643,7 @@ test('follows the device in light and dark until one is chosen', async ({ page }
   await expect(scheme.locator('option:checked')).toHaveText(en.start.schemes.dark);
   await scheme.selectOption('auto');
   await expect.poll(back).toBe(LIGHT);
-  await page.evaluate(() => localStorage.setItem('last-line.scheme', '{"broken":1}'));
+  await page.evaluate(() => localStorage.setItem('who-took-the-e.scheme', '{"broken":1}'));
   await page.reload();
   await expect(scheme).toHaveValue('auto');
   await expect.poll(back).toBe(LIGHT);

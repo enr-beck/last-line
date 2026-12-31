@@ -6,6 +6,7 @@ A word game for people who like crosswords and word puzzles. Every topic needs a
 
 ## Decisions
 
+- **Name:** the game was called “Last Line” until version 0.1.12. Other games already had that name, one of them on Steam.
 - **Fixed word lists per topic:** the game can only judge words it knows, and with fixed lists it can also tell whether a page can still be finished.
 - **Every page has a solution with common words:** pages are made from a hidden solution plus a few spare letters. Rare words like SITAR count, but nobody has to know them.
 - **Difficulty:** measured as the share of possible first words that lead to a dead end, from about a fifth on the first page to about three quarters on the last. The number of solutions falls evenly at the same time, from more than 80 to less than 25, and so does the number of those with common words, from more than 40 to about 10.

@@ -1,6 +1,12 @@
 # Changelog
 
-Was sich für Spieler in Letzte Zeile ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
+Was sich für Spieler in „Wer hat das E?“ ändert, die neueste Version zuerst. Das Spiel zeigt diese Datei unter „Was ist neu?“.
+
+## [0.1.13] - 2026-12-31 00:35 UTC - Ein neuer Name
+
+### Geändert
+
+- Das Spiel heißt jetzt „Wer hat das E?“ statt „Letzte Zeile“. Dein Fortschritt und deine Einstellungen bleiben.
 
 ## [0.1.12] - 2026-12-30 22:33 UTC - Kapitel 3 und 4
 
