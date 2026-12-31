@@ -23,16 +23,23 @@ const de = {
     dailyState: (day: string, state: 'new' | 'begun' | 'solved' | 'master') =>
       `Seite des Tages, ${day}${{ new: '', begun: ', angefangen', solved: ', gesetzt', master: ', Meisterstück' }[state]}`,
     chapter: (n: number) => `Kapitel ${n}`,
-    /* The rule of each chapter, the first one has none */
-    rules: [
-      '',
-      'Das Blindstück: Eine leere Letter steht für jeden Buchstaben.',
-      'Die Vorgabe: In einer Zeile ist ein Buchstabe vorgegeben.',
-      'Der Doppelsatz: Ein Thema kommt zweimal vor und braucht zwei verschiedene Wörter.',
-      'Die Ligatur: Zwei Buchstaben sind zusammengegossen und gehen nur als Paar in ein Wort.',
+    files: 'Kapitel',
+    /* The first chapter has no rule */
+    chapters: [
+      { name: 'Auftakt', rule: '' },
+      { name: 'Das Blindstück', rule: 'Eine leere Letter steht für jeden Buchstaben.' },
+      { name: 'Die Vorgabe', rule: 'In einer Zeile ist ein Buchstabe vorgegeben.' },
+      {
+        name: 'Der Doppelsatz',
+        rule: 'Ein Thema kommt zweimal vor und braucht zwei verschiedene Wörter.',
+      },
+      {
+        name: 'Die Ligatur',
+        rule: 'Zwei Buchstaben sind zusammengegossen und gehen nur als Paar in ein Wort.',
+      },
     ],
-    previousChapter: 'Voriges Kapitel',
-    nextChapter: 'Nächstes Kapitel',
+    solved: 'Gelöst',
+    magpie: 'Elster verscheuchen',
     shuffle: 'Neu mischen',
     version: (v: string) => `Version ${v}`,
   },

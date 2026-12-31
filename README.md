@@ -38,7 +38,9 @@ Every push is checked. On `main`, the checked build is then published, see [Publ
 | File | Content |
 |---|---|
 | `src/index.html`, `src/style.css` | The page and all colours, for light and dark |
-| `src/main.ts` | Start screen with the list of pages, and entry point |
+| `src/main.ts` | Start screen with the chapters and their pages, and entry point |
+| `src/magpie.ts` | The thief on the start screen |
+| `src/art/` | Textures for paper, ink and chalk, and the footprint, used by `src/style.css` |
 | `src/rules.ts` | The rules, the solver and the generator for new pages |
 | `src/words/` | The words for each topic, one file per language |
 | `src/pages.ts`, `scripts/pages.ts` | The fixed pages, and the search for them |

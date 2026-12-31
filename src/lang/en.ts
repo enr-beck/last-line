@@ -25,15 +25,19 @@ const en: Texts = {
     dailyState: (day, state) =>
       `Page of the day, ${day}${{ new: '', begun: ', begun', solved: ', set', master: ', masterpiece' }[state]}`,
     chapter: (n) => `Chapter ${n}`,
-    rules: [
-      '',
-      'The blank: a letter without a face that stands for any other.',
-      'The given letter: in one line, one letter is already decided.',
-      'The double: one topic is there twice and needs two different words.',
-      'The ligature: two letters are cast together and only go into a word as a pair.',
+    files: 'Chapters',
+    chapters: [
+      { name: 'The opening', rule: '' },
+      { name: 'The blank', rule: 'A letter without a face stands for any other.' },
+      { name: 'The given letter', rule: 'In one line, one letter is already decided.' },
+      { name: 'The double', rule: 'One topic is there twice and needs two different words.' },
+      {
+        name: 'The ligature',
+        rule: 'Two letters are cast together and only go into a word as a pair.',
+      },
     ],
-    previousChapter: 'Previous chapter',
-    nextChapter: 'Next chapter',
+    solved: 'Solved',
+    magpie: 'Shoo the magpie away',
     shuffle: 'Shuffle',
     version: (v) => `Version ${v}`,
   },

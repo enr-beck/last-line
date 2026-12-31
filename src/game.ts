@@ -148,8 +148,18 @@ function makeButton(...content: Element[]) {
   return button;
 }
 
+function makeRoller() {
+  const roller = document.createElement('div');
+  roller.id = 'roller';
+  roller.setAttribute('aria-hidden', 'true');
+  roller.append(document.createElement('i'));
+  roller.onanimationend = () => $('game').classList.remove('rolling');
+  return roller;
+}
+
 /* The buttons stay the same as long as the page is open, so that none of them loses the focus. */
 function build() {
+  $('game').classList.remove('rolling');
   $('lines').replaceChildren(
     ...round.lines.map((_, i) => {
       const button = makeButton(document.createElement('small'), document.createElement('span'));
@@ -160,6 +170,7 @@ function build() {
       button.onanimationend = () => button.classList.remove('wrong', 'printed');
       return button;
     }),
+    makeRoller(),
   );
   const letters = Array.from(words().letters);
   /* Three rows on the phone */
@@ -248,12 +259,12 @@ function fly(letter: string) {
   });
 }
 
-/* A line is printed as soon as it is set, and the whole page once more when it is solved. */
+/* A line is printed as soon as it is set. When the page is solved, the ink roller goes over all of them. */
 function print(line: number) {
-  const all = isSolved(round);
-  round.lines.forEach((_, i) => {
-    if (all || i === line) lineButton(i)?.classList.add('printed');
-  });
+  lineButton(line)?.classList.add('printed');
+  if (!isSolved(round) || calm.matches) return;
+  $('lines').style.setProperty('--sheet', `${$('lines').clientWidth}px`);
+  $('game').classList.add('rolling');
 }
 
 const isMasterpiece = () => isSolved(round) && target !== null && leftover(round) <= target;

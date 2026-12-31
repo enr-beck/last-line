@@ -1,7 +1,7 @@
 /* The game: all fixed pages, the controls, shuffled pages, saved progress and the languages. */
 import { expect, type Page, test } from '@playwright/test';
 import { dailyPage } from '../../src/daily.ts';
-import { type LanguageId, LANGUAGES } from '../../src/lang/index.ts';
+import { type LanguageId, LANGUAGES, type Texts } from '../../src/lang/index.ts';
 import {
   allPages,
   BLANK_PAGES,
@@ -19,6 +19,9 @@ import { compartment, play, solutionOf, tap, type } from './play.ts';
 
 const { de, en } = LANGUAGES;
 const message = (page: Page) => page.locator('#message');
+const tab = (page: Page, chapter: number) => page.locator('#chapters button').nth(chapter - 1);
+const chapterName = ({ start }: Texts, n: number) =>
+  `${start.chapter(n)}: ${start.chapters[n - 1]!.name}`;
 const progress = (page: Page) => page.locator('#progress');
 const line = (page: Page, i: number) => page.locator('#lines button').nth(i);
 const word = (page: Page, i: number) => line(page, i).locator('> span');
@@ -50,9 +53,10 @@ for (const [language, how] of [
       const last = allPages(language).length - 1;
       await page.goto('./');
       await page.locator('#language').selectOption(language);
-      for (let n = 0; n < chapter; n++) await page.locator('#next-chapter').click();
-      await expect(page.locator('#chapter')).toHaveText(texts.start.chapter(chapter + 1));
+      await tab(page, chapter + 1).click();
+      await expect(page.locator('#chapter')).toHaveText(chapterName(texts, chapter + 1));
       await expect(progress(page)).toHaveText(texts.start.progress(0, all, 0));
+      await expect(page.locator('#stamp')).toBeHidden();
       await expectToFit(page);
       await page.locator('#sheets button').first().click();
       let masterpieces = 0;
@@ -83,10 +87,14 @@ for (const [language, how] of [
         await page.keyboard.press('Enter');
         await expect(page.locator('#sheet')).toHaveText(texts.game.page((chapter + 1) * all + 1));
         await page.locator('#home').click();
-        await page.locator('#previous-chapter').click();
+        await tab(page, chapter + 1).click();
       } else await page.locator('#home').click();
-      await expect(page.locator('#chapter')).toHaveText(texts.start.chapter(chapter + 1));
+      await expect(page.locator('#chapter')).toHaveText(chapterName(texts, chapter + 1));
       await expect(progress(page)).toHaveText(texts.start.progress(all, all, masterpieces));
+      await expect(page.locator('#stamp')).toHaveText(texts.start.solved);
+      await expect(page.locator('#stamp')).toBeVisible();
+      await expect(page.locator('#chapters .solved')).toHaveCount(1);
+      await expectToFit(page);
       await expect(page.locator('#sheets .master')).toHaveCount(masterpieces);
       await expect(page.locator('#sheets .solved')).toHaveCount(all - masterpieces);
     });
@@ -296,10 +304,10 @@ test('a masterpiece leaves few letters over, and stays one', async ({ page }) =>
 
 test('chapter 2 has a blank that stands for a missing letter', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('#previous-chapter')).toBeDisabled();
-  await page.locator('#next-chapter').click();
-  await expect(page.locator('#chapter')).toHaveText(de.start.chapter(2));
-  await expect(page.locator('#rule')).toHaveText(de.start.rules[1]!);
+  await expect(tab(page, 1)).toHaveAttribute('aria-current', 'true');
+  await tab(page, 2).click();
+  await expect(page.locator('#chapter')).toHaveText(chapterName(de, 2));
+  await expect(page.locator('#rule')).toHaveText(de.start.chapters[1]!.rule);
   await expectToFit(page);
   const last = BLANK_PAGES.de.length - 1;
   const { letters } = BLANK_PAGES.de[last]!;
@@ -329,7 +337,7 @@ test('chapter 2 has a blank that stands for a missing letter', async ({ page }) 
   await blank.click();
   await expect(message(page)).toHaveText(de.game.blankFree);
   await page.locator('#home').click();
-  await expect(page.locator('#chapter')).toHaveText(de.start.chapter(2));
+  await expect(page.locator('#chapter')).toHaveText(chapterName(de, 2));
 });
 
 test('chapter 3 gives a letter that the word must have in its place', async ({ page }) => {
@@ -341,10 +349,11 @@ test('chapter 3 gives a letter that the word must have in its place', async ({ p
   const other = Array.from(letters).find((x) => x !== letter && !start.includes(x))!;
   await page.goto('./');
   for (const n of [2, 3]) {
-    await page.locator('#next-chapter').click();
-    await expect(page.locator('#chapter')).toHaveText(de.start.chapter(n));
+    await tab(page, n).click();
+    await expect(tab(page, n)).toBeFocused();
+    await expect(page.locator('#chapter')).toHaveText(chapterName(de, n));
   }
-  await expect(page.locator('#rule')).toHaveText(de.start.rules[2]!);
+  await expect(page.locator('#rule')).toHaveText(de.start.chapters[2]!.rule);
   await expectToFit(page);
   await page.locator('#sheets button').first().click();
   await expect(message(page)).toHaveText(de.game.givenRule);
@@ -371,7 +380,7 @@ test('chapter 3 gives a letter that the word must have in its place', async ({ p
   await expect(message(page)).toHaveText(de.game.wordSet(text));
   await expect(line(page, i)).toHaveAttribute('aria-label', `${topic}, ${de.game.isSet} ${text}`);
   await page.locator('#home').click();
-  await expect(page.locator('#chapter')).toHaveText(de.start.chapter(3));
+  await expect(page.locator('#chapter')).toHaveText(chapterName(de, 3));
 });
 
 test('chapter 4 needs two different words for the same topic', async ({ page }) => {
@@ -390,10 +399,11 @@ test('chapter 4 needs two different words for the same topic', async ({ page }) 
   })[0]!;
   await page.goto('./');
   for (const n of [2, 3, 4]) {
-    await page.locator('#next-chapter').click();
-    await expect(page.locator('#chapter')).toHaveText(de.start.chapter(n));
+    await tab(page, n).click();
+    await expect(tab(page, n)).toBeFocused();
+    await expect(page.locator('#chapter')).toHaveText(chapterName(de, n));
   }
-  await expect(page.locator('#rule')).toHaveText(de.start.rules[3]!);
+  await expect(page.locator('#rule')).toHaveText(de.start.chapters[3]!.rule);
   await expectToFit(page);
   await page.locator('#sheets button').nth(index).click();
   await expect(message(page)).toHaveText(de.game.twiceRule);
@@ -419,11 +429,12 @@ test('chapter 4 needs two different words for the same topic', async ({ page }) 
 test('chapter 5 has two letters in one piece', async ({ page }) => {
   await page.goto('./');
   for (const n of [2, 3, 4, 5]) {
-    await page.locator('#next-chapter').click();
-    await expect(page.locator('#chapter')).toHaveText(de.start.chapter(n));
+    await tab(page, n).click();
+    await expect(tab(page, n)).toBeFocused();
+    await expect(page.locator('#chapter')).toHaveText(chapterName(de, n));
   }
-  await expect(page.locator('#rule')).toHaveText(de.start.rules[4]!);
-  await expect(page.locator('#next-chapter')).toBeDisabled();
+  await expect(page.locator('#rule')).toHaveText(de.start.chapters[4]!.rule);
+  await expect(page.locator('#chapters button')).toHaveCount(5);
   await expectToFit(page);
   /* A page without any single letter of its ligature */
   const index = LIGATURE_PAGES.de.findIndex(
@@ -743,6 +754,42 @@ test.describe('with animations', () => {
     await expect(line(page, 0)).not.toHaveClass(/printed/);
     await expect(word(page, 0)).toHaveText(first);
   });
+
+  test('the ink roller goes over a solved page', async ({ page }) => {
+    const roller = page.locator('#roller');
+    await page.goto('./');
+    await page.locator('#play').click();
+    await expect(roller).toBeHidden();
+    await play(page, 'de', 0);
+    await expect(roller).toBeVisible();
+    await expectToFit(page);
+    await expect(roller).toBeHidden();
+    /* It does not hold up anybody who is faster. */
+    await page.locator('#next').click();
+    await play(page, 'de', 1);
+    await expect(roller).toBeVisible();
+    await page.locator('#next').click();
+    await expect(roller).toBeHidden();
+  });
+
+  test('the thief flies away without making the page wider', async ({ page }) => {
+    await page.goto('./');
+    await page.locator('#magpie').click();
+    await expect(page.locator('#magpie .flying')).toBeVisible();
+    await expectToFit(page);
+    await expect(page.locator('#magpie')).toBeHidden();
+  });
+});
+
+test('the thief flies away when tapped, and is back on the next visit', async ({ page }) => {
+  const magpie = page.getByRole('button', { name: de.start.magpie });
+  await page.goto('./');
+  await magpie.click();
+  await expect(magpie).toBeHidden();
+  await expect(page.locator('#play')).toBeFocused();
+  await page.locator('#play').click();
+  await page.locator('#home').click();
+  await expect(magpie).toBeVisible();
 });
 
 test('a very long word stays on its line', async ({ page }) => {
